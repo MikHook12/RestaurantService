@@ -16,15 +16,16 @@
     <description>Restaurant-bom</description>
 
     <properties>
-        <commons-text>1.12.0</commons-text>
+        <commons-text.version>1.12.0</commons-text.version>
     </properties>
 
+    <!-- Временная заглушка для демонстрации работы BOM -->
     <dependencyManagement>
         <dependencies>
             <dependency>
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-text</artifactId>
-                <version>${commons-text}</version>
+                <version>${commons-text.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
