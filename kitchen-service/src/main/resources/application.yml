@@ -1,7 +1,13 @@
-spring:
-  application:
-    name: kitchen-service
-
 logging:
   file:
-    name: ${LOG_FILE:/app/logs/kitchen-service.log}
+    name: ${LOG_FILE:logs/kitchen-service.log}
+
+  level:
+    root: INFO
+    org.springframework: INFO
+
+  logback:
+    rollingpolicy:
+      max-file-size: 5MB
+      max-history: 7
+      total-size-cap: 50MB

@@ -6,6 +6,8 @@ services:
       dockerfile: Dockerfile
     container_name: waiter-service
     restart: on-failure
+    environment:
+      LOG_FILE: /app/logs/waiter-service.log
     ports:
       - "18080:8080"
     volumes:
@@ -19,6 +21,8 @@ services:
       dockerfile: Dockerfile
     container_name: kitchen-service
     restart: on-failure
+    environment:
+      LOG_FILE: /app/logs/kitchen-service.log
     ports:
       - "28080:8080"
     volumes:
