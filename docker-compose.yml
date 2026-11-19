@@ -1,0 +1,37 @@
+services:
+
+  waiter-service:
+    build:
+      context: ./waiter-service
+      dockerfile: Dockerfile
+    container_name: waiter-service
+    restart: on-failure
+    ports:
+      - "18080:8080"
+    volumes:
+      - ./waiter-service/logs:/app/logs
+    networks:
+      - restaurant-network
+
+  kitchen-service:
+    build:
+      context: ./kitchen-service
+      dockerfile: Dockerfile
+    container_name: kitchen-service
+    restart: on-failure
+    ports:
+      - "28080:8080"
+    volumes:
+      - ./kitchen-service/logs:/app/logs
+    networks:
+      - restaurant-network
+
+networks:
+  restaurant-network:
+    name: restaurant-network
+    driver: bridge
+
+
+
+
+
