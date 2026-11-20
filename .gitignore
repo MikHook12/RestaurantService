@@ -35,3 +35,6 @@ build/
 # Application logs
 *.log
 *.log.*
+.env
+kitchen-service/pgdata
+waiter-service/pgdata
