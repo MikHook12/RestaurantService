@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="002-create-kitchen-tables" author="Mikhail">
+        <createTable schemaName="kitchen" tableName="kitchen_order">
+            <column name="kitchen_order_id" type="bigint">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_kitchen_order"/>
+            </column>
+            <column name="waiter_order_no" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="character varying">
+                <constraints nullable="false"/>
+            </column>
+            <column name="create_dttm" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createTable schemaName="kitchen" tableName="dish">
+            <column name="dish_id" type="bigint">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_dish"/>
+            </column>
+            <column name="balance" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="short_name" type="character varying">
+                <constraints nullable="false"/>
+            </column>
+            <column name="dish_composition" type="character varying">
+                <constraints nullable="false"/>
+            </column>
+            <column name="cooking_time" type="integer">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createTable schemaName="kitchen" tableName="order_to_dish">
+            <column name="kitchen_order_id" type="bigint">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_order_to_dish"/>
+            </column>
+            <column name="dish_id" type="bigint">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_order_to_dish"/>
+            </column>
+            <column name="dishes_number" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addForeignKeyConstraint constraintName="fk_order_to_dish_order"
+                                 baseTableSchemaName="kitchen" baseTableName="order_to_dish"
+                                 baseColumnNames="kitchen_order_id"
+                                 referencedTableSchemaName="kitchen" referencedTableName="kitchen_order"
+                                 referencedColumnNames="kitchen_order_id"/>
+        <addForeignKeyConstraint constraintName="fk_order_to_dish_dish"
+                                 baseTableSchemaName="kitchen" baseTableName="order_to_dish"
+                                 baseColumnNames="dish_id"
+                                 referencedTableSchemaName="kitchen" referencedTableName="dish"
+                                 referencedColumnNames="dish_id"/>
+    </changeSet>
+</databaseChangeLog>

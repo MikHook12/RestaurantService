@@ -1,3 +1,9 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:25432/${KITCHEN_DB:kitchen_db}}
+    username: ${SPRING_DATASOURCE_USERNAME:${KITCHEN_DB_USER}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${KITCHEN_DB_PASSWORD}}
+
 logging:
   file:
     name: ${LOG_FILE:logs/kitchen-service.log}
