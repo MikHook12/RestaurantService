@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="002-create-waiter-tables" author="Mikhail">
+        <createTable schemaName="waiter" tableName="waiter_account">
+            <column name="waiter_id" type="bigint">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_waiter_account"/>
+            </column>
+            <column name="name" type="character varying">
+                <constraints nullable="false"/>
+            </column>
+            <column name="employment_date" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createTable schemaName="waiter" tableName="waiter_order">
+            <column name="order_no" type="bigint">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_waiter_order"/>
+            </column>
+            <column name="status" type="character varying">
+                <constraints nullable="false"/>
+            </column>
+            <column name="create_dttm" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+            <column name="waiter_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="table_no" type="character varying">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createTable schemaName="waiter" tableName="menu">
+            <column name="id" type="bigint">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_menu"/>
+            </column>
+            <column name="dish_name" type="character varying">
+                <constraints nullable="false"/>
+            </column>
+            <column name="dish_cost" type="numeric">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createTable schemaName="waiter" tableName="order_positions">
+            <column name="composition_id" type="bigint">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_order_positions"/>
+            </column>
+            <column name="dish_num" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="order_no" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="menu_position_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addForeignKeyConstraint constraintName="fk_waiter_order_account"
+                                 baseTableSchemaName="waiter" baseTableName="waiter_order"
+                                 baseColumnNames="waiter_id"
+                                 referencedTableSchemaName="waiter" referencedTableName="waiter_account"
+                                 referencedColumnNames="waiter_id"/>
+        <addForeignKeyConstraint constraintName="fk_order_positions_order"
+                                 baseTableSchemaName="waiter" baseTableName="order_positions"
+                                 baseColumnNames="order_no"
+                                 referencedTableSchemaName="waiter" referencedTableName="waiter_order"
+                                 referencedColumnNames="order_no"/>
+        <addForeignKeyConstraint constraintName="fk_order_positions_menu"
+                                 baseTableSchemaName="waiter" baseTableName="order_positions"
+                                 baseColumnNames="menu_position_id"
+                                 referencedTableSchemaName="waiter" referencedTableName="menu"
+                                 referencedColumnNames="id"/>
+    </changeSet>
+</databaseChangeLog>
