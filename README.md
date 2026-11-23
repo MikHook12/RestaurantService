@@ -83,6 +83,8 @@ mvn -pl kitchen-service liquibase:update
 Он берёт имя базы, пользователя и пароль из переменных `KITCHEN_DB`,
 `KITCHEN_DB_USER` и `KITCHEN_DB_PASSWORD`.
 
+Контейнеры перезапускаются при ошибке не более пяти раз.
+
 Запусти приложения:
 
 ```bash
@@ -114,7 +116,8 @@ docker compose logs -f waiter-service kitchen-service
 ```
 
 Файлы логов находятся в `waiter-service/logs/` и `kitchen-service/logs/`.
-Данные PostgreSQL сохраняются в папках `pgdata` соответствующих сервисов.
+Данные PostgreSQL сохраняются в именованных томах `waiter-data` и `kitchen-data`.
+Томами управляет Docker; папки `pgdata` внутри проекта не используются.
 
 ## Остановка
 
@@ -122,4 +125,5 @@ docker compose logs -f waiter-service kitchen-service
 docker compose down
 ```
 
-Контейнеры и сеть удаляются, папки с данными БД и логами сохраняются.
+Контейнеры и сеть удаляются, именованные тома с данными БД и папки с логами сохраняются.
+`docker compose down -v` удаляет тома вместе с данными; для обычной остановки используй команду без `-v`.
