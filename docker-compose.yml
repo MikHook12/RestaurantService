@@ -1,0 +1,101 @@
+services:
+
+  waiter-service:
+    build:
+      context: ./waiter-service
+      dockerfile: Dockerfile
+    container_name: waiter-service
+    restart: on-failure:5
+    environment:
+      LOG_FILE: /app/logs/waiter-service.log
+      SPRING_DATASOURCE_URL: jdbc:postgresql://waiter-postgres:5432/${WAITER_DB}
+      SPRING_DATASOURCE_USERNAME: ${WAITER_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${WAITER_DB_PASSWORD}
+    depends_on:
+      waiter-postgres:
+        condition: service_healthy
+
+    ports:
+      - "18080:8080"
+    volumes:
+      - ./waiter-service/logs:/app/logs
+    networks:
+      - restaurant-network
+
+  waiter-postgres:
+    image: postgres:16
+    container_name: waiter_db
+    restart: on-failure:5
+    environment:
+      POSTGRES_DB: ${WAITER_DB:?Set WAITER_DB}
+      POSTGRES_USER: ${WAITER_DB_USER:?Set WAITER_DB_USER}
+      POSTGRES_PASSWORD: ${WAITER_DB_PASSWORD:?Set WAITER_DB_PASSWORD}
+    ports:
+      - "15432:5432"
+    volumes:
+      - waiter-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - restaurant-network
+
+  kitchen-service:
+    build:
+      context: ./kitchen-service
+      dockerfile: Dockerfile
+    container_name: kitchen-service
+    restart: on-failure:5
+    environment:
+      LOG_FILE: /app/logs/kitchen-service.log
+      SPRING_DATASOURCE_URL: jdbc:postgresql://kitchen-postgres:5432/${KITCHEN_DB}
+      SPRING_DATASOURCE_USERNAME: ${KITCHEN_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${KITCHEN_DB_PASSWORD}
+    depends_on:
+      kitchen-postgres:
+        condition: service_healthy
+
+    ports:
+      - "28080:8080"
+    volumes:
+      - ./kitchen-service/logs:/app/logs
+    networks:
+      - restaurant-network
+
+  kitchen-postgres:
+    image: postgres:16
+    container_name: kitchen_db
+    restart: on-failure:5
+    environment:
+      POSTGRES_DB: ${KITCHEN_DB:?Set KITCHEN_DB}
+      POSTGRES_USER: ${KITCHEN_DB_USER:?Set KITCHEN_DB_USER}
+      POSTGRES_PASSWORD: ${KITCHEN_DB_PASSWORD:?Set KITCHEN_DB_PASSWORD}
+    ports:
+      - "25432:5432"
+    volumes:
+      - kitchen-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - restaurant-network
+
+volumes:
+  waiter-data:
+  kitchen-data:
+
+networks:
+  restaurant-network:
+    name: restaurant-network
+    driver: bridge
+
+
+
+
+

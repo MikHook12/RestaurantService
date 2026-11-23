@@ -1,6 +1,13 @@
-spring:
-  application:
-    name: waiter-service
+logging:
+  file:
+    name: ${LOG_FILE:logs/waiter-service.log}
 
-server:
-  port: 8081
+  level:
+    root: INFO
+    org.springframework: INFO
+
+  logback:
+    rollingpolicy:
+      max-file-size: 5MB
+      max-history: 7
+      total-size-cap: 50MB
