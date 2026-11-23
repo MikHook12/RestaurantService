@@ -24,7 +24,7 @@ services:
 
   waiter-postgres:
     image: postgres:16
-    container_name: waiter_bd
+    container_name: waiter_db
     restart: on-failure
     environment:
       POSTGRES_DB: ${WAITER_DB:?Set WAITER_DB}
@@ -67,7 +67,7 @@ services:
 
   kitchen-postgres:
     image: postgres:16
-    container_name: kitchen_bd
+    container_name: kitchen_db
     restart: on-failure
     environment:
       POSTGRES_DB: ${KITCHEN_DB:?Set KITCHEN_DB}
