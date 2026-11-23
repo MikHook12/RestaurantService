@@ -16,8 +16,10 @@ Docker Compose и PostgreSQL 16.
 |---|---|---|---|
 | `waiter-service` | `waiter-service` | 18080 | 8080 |
 | `kitchen-service` | `kitchen-service` | 28080 | 8080 |
-| `waiter-postgres` | `waiter_bd` | 15432 | 5432 |
-| `kitchen-postgres` | `kitchen_bd` | 25432 | 5432 |
+| `waiter-postgres` | `waiter_db` | 15432 | 5432 |
+| `kitchen-postgres` | `kitchen_db` | 25432 | 5432 |
+
+При завершении с ошибкой контейнеры перезапускаются не более пяти раз.
 
 Все контейнеры используют сеть `restaurant-network` типа `bridge`.
 Приложения запускаются после успешного healthcheck соответствующей БД.
@@ -71,8 +73,9 @@ docker compose logs -f
 ```
 
 Файлы логов находятся в `waiter-service/logs/` и `kitchen-service/logs/`.
-Данные БД сохраняются в `waiter-service/pgdata/` и `kitchen-service/pgdata/`.
-Эти данные и файлы логов не добавляются в Git.
+Данные БД сохраняются в именованных томах `waiter-data` и `kitchen-data`.
+Томами управляет Docker, папки с данными PostgreSQL внутри проекта не требуются.
+Файлы логов не добавляются в Git.
 
 ## Остановка
 
@@ -80,4 +83,5 @@ docker compose logs -f
 docker compose down
 ```
 
-Контейнеры и сеть будут удалены, папки с логами и данными БД останутся на компьютере.
+Контейнеры и сеть будут удалены, именованные тома с данными БД и папки с логами сохранятся.
+`docker compose down -v` удаляет тома вместе с данными — для обычной остановки эта команда не нужна.
