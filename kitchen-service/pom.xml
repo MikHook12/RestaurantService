@@ -52,6 +52,20 @@
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -59,6 +73,20 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.liquibase</groupId>
+                <artifactId>liquibase-maven-plugin</artifactId>
+                <configuration>
+                    <searchPath>${project.basedir}/src/main/resources</searchPath>
+                    <changeLogFile>db/changelog/db.changelog-master.xml</changeLogFile>
+                    <!--suppress UnresolvedMavenProperty -->
+                    <url>jdbc:postgresql://localhost:25432/${env.KITCHEN_DB}</url>
+                    <!--suppress UnresolvedMavenProperty -->
+                    <username>${env.KITCHEN_DB_USER}</username>
+                    <!--suppress UnresolvedMavenProperty -->
+                    <password>${env.KITCHEN_DB_PASSWORD}</password>
+                </configuration>
             </plugin>
         </plugins>
     </build>
