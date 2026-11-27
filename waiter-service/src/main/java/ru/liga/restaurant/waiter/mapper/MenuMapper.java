@@ -11,8 +11,8 @@ public class MenuMapper {
     public Menu toEntity(MenuRequestDto dto) {
         return new Menu(
                 null,
-                dto.getDishName(),
-                dto.getCost());
+                dto.dishName(),
+                dto.cost());
     }
 
 
@@ -25,8 +25,8 @@ public class MenuMapper {
 
 
     public void updateEntity(Menu Menu, MenuRequestDto dto) {
-        Menu.setCost(dto.getCost());
-        Menu.setDishName(dto.getDishName());
+        Menu.setCost(dto.cost());
+        Menu.setDishName(dto.dishName());
 
     }
 }
