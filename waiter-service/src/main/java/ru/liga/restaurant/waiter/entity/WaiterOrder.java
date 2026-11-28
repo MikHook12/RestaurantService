@@ -11,7 +11,7 @@ import java.time.OffsetDateTime;
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
-public class WaiterOrder {
+public class WaiterOrder implements HasId {
     private Long id;
     private String status;
     private OffsetDateTime createDttm;

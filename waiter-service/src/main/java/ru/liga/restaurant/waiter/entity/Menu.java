@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
-public class Menu {
+public class Menu implements HasId {
     private Long id;
     private String dishName;
     private BigDecimal cost;

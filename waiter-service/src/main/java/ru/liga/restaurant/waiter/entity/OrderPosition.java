@@ -9,7 +9,7 @@ import lombok.Setter;
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
-public class OrderPosition {
+public class OrderPosition implements HasId {
     private Long id;
     private Long dishNum;
     private Long menuPositionId;
