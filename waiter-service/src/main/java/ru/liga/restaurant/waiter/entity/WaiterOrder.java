@@ -13,7 +13,7 @@ import java.time.OffsetDateTime;
 @AllArgsConstructor
 public class WaiterOrder implements HasId {
     private Long id;
-    private String status;
+    private OrderStatus status;
     private OffsetDateTime createDttm;
     private Long waiterId;
     private String tableNo;

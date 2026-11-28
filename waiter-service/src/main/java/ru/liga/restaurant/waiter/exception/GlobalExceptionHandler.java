@@ -1,6 +1,12 @@
 package ru.liga.restaurant.waiter.exception;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import tools.jackson.databind.exc.MismatchedInputException;
+import ru.liga.restaurant.waiter.entity.OrderStatus;
+
+import java.util.Arrays;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -23,6 +29,45 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .body(error);
+    }
+
+    @ExceptionHandler(MenuInUseException.class)
+    public ResponseEntity<ErrorResponseDto> handleMenuInUse(MenuInUseException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponseDto(409, ex.getMessage()));
+    }
+
+    @ExceptionHandler(OrderNotFoundException.class)
+    public ResponseEntity<ErrorResponseDto> handleOrderNotFound(OrderNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponseDto(404, ex.getMessage()));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponseDto> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        String message = "Некорректное тело запроса: проверьте формат JSON и типы полей";
+        if (ex.getCause() instanceof MismatchedInputException cause) {
+            if (cause.getTargetType() == OrderStatus.class) {
+                message = "Укажите статус заказа по имени. Допустимые статусы: " +
+                        Arrays.toString(OrderStatus.values());
+            } else if (cause.getTargetType() == Long.class || cause.getTargetType() == Integer.class) {
+                message = "Идентификаторы и количество должны быть целыми числами без дробной части";
+            }
+        }
+        return ResponseEntity.badRequest().body(new ErrorResponseDto(400, message));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponseDto> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        String message = "Некорректное значение параметра '" + ex.getName() + "'";
+        if (ex.getRequiredType() == OrderStatus.class) {
+            message += ". Допустимые статусы: " + Arrays.toString(OrderStatus.values());
+        } else {
+            message += ": ожидается " +
+                    (ex.getRequiredType() == Long.class || ex.getRequiredType() == int.class
+                            ? "целое число" : "значение подходящего типа");
+        }
+        return ResponseEntity.badRequest().body(new ErrorResponseDto(400, message));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
