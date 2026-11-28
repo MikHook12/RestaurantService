@@ -16,11 +16,11 @@ public class MenuMapper {
     }
 
 
-    public MenuResponseDto toDto(Menu Menu) {
+    public MenuResponseDto toDto(Menu menu) {
         return new MenuResponseDto(
-                Menu.getId(),
-                Menu.getDishName(),
-                Menu.getCost());
+                menu.getId(),
+                menu.getDishName(),
+                menu.getCost());
     }
 
 
