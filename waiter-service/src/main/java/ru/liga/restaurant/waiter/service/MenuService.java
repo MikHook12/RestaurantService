@@ -6,9 +6,11 @@ import ru.liga.restaurant.waiter.dto.request.MenuRequestDto;
 import ru.liga.restaurant.waiter.dto.response.MenuResponseDto;
 import ru.liga.restaurant.waiter.entity.Menu;
 import ru.liga.restaurant.waiter.exception.MenuNotFoundException;
+import ru.liga.restaurant.waiter.exception.MenuInUseException;
 import ru.liga.restaurant.waiter.mapper.MenuMapper;
 import ru.liga.restaurant.waiter.dto.response.PageResponseDto;
 import ru.liga.restaurant.waiter.repository.MenuRepository;
+import ru.liga.restaurant.waiter.repository.OrderPositionRepository;
 
 import java.util.List;
 
@@ -19,6 +21,7 @@ public class MenuService {
     private final MenuMapper mapper;
 
     private final MenuRepository repository;
+    private final OrderPositionRepository orderPositionRepository;
 
 
     private List<MenuResponseDto> findAllMenu(){
@@ -51,6 +54,9 @@ public class MenuService {
     public void delete(Long id) {
         if (!repository.existsById(id)) {
             throw new MenuNotFoundException(id);
+        }
+        if (orderPositionRepository.existsByMenuPositionId(id)) {
+            throw new MenuInUseException(id);
         }
         repository.deleteById(id);
     }

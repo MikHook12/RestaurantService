@@ -1,4 +1,10 @@
 spring:
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+    datatype:
+      enum:
+        fail-on-numbers-for-enums: true
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:15432/${WAITER_DB:waiter_db}}
     username: ${SPRING_DATASOURCE_USERNAME:${WAITER_DB_USER}}

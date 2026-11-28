@@ -26,7 +26,7 @@ public class MenuRestController {
     @PostMapping
     public ResponseEntity<MenuResponseDto> create(@RequestBody @Valid MenuRequestDto request) {
         MenuResponseDto response = service.create(request);
-        return ResponseEntity.created(URI.create("/api/menu/" + response.id())).body(response);
+        return ResponseEntity.created(URI.create("/api/v1/menu/" + response.id())).body(response);
     }
 
 
