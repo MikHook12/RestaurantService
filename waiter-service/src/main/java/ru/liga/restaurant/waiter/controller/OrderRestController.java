@@ -16,7 +16,7 @@ import ru.liga.restaurant.waiter.service.OrderService;
 import java.net.URI;
 
 @RestController
-@RequestMapping("/api/v1/order")
+@RequestMapping("/api/v1/orders")
 @RequiredArgsConstructor
 public class OrderRestController {
 
