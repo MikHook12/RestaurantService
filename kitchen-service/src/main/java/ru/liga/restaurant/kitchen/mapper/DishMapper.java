@@ -2,6 +2,7 @@ package ru.liga.restaurant.kitchen.mapper;
 
 import org.springframework.stereotype.Component;
 import ru.liga.restaurant.kitchen.dto.request.DishRequestDto;
+import ru.liga.restaurant.kitchen.dto.request.DishUpdateRequestDto;
 import ru.liga.restaurant.kitchen.dto.response.DishResponseDto;
 import ru.liga.restaurant.kitchen.entity.Dish;
 
@@ -28,7 +29,7 @@ public class DishMapper {
 
     }
 
-    public void updateEntity(Dish dish, DishRequestDto request){
+    public void updateEntity(Dish dish, DishUpdateRequestDto request){
         dish.setDishComposition(request.dishComposition());
         dish.setCookingTime(request.cookingTime());
 

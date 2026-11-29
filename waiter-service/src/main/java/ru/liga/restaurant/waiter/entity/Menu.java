@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class Menu implements HasId {
     private Long id;
+    private Long dishId;
     private String dishName;
     private BigDecimal cost;
 }

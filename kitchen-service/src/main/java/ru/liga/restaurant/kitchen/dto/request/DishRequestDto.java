@@ -6,18 +6,18 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 
 public record DishRequestDto(
-        @NotNull
-        @PositiveOrZero
+        @NotNull(message = "Укажите остаток порций")
+        @PositiveOrZero(message = "Остаток порций не может быть отрицательным")
         Long balance,
 
-        @NotBlank
+        @NotBlank(message = "Название блюда не должно быть пустым")
         String shortName,
 
-        @NotBlank
+        @NotBlank(message = "Состав блюда не должен быть пустым")
         String dishComposition,
 
-        @NotNull
-        @Positive
+        @NotNull(message = "Укажите время приготовления")
+        @Positive(message = "Время приготовления должно быть больше нуля")
         Integer cookingTime
 ) {
 }

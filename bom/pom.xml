@@ -16,16 +16,17 @@
     <description>Restaurant-bom</description>
 
     <properties>
-        <commons-text.version>1.12.0</commons-text.version>
+        <spring-cloud.version>2025.1.3</spring-cloud.version>
     </properties>
 
-    <!-- Временная заглушка для демонстрации работы BOM -->
     <dependencyManagement>
         <dependencies>
             <dependency>
-                <groupId>org.apache.commons</groupId>
-                <artifactId>commons-text</artifactId>
-                <version>${commons-text.version}</version>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
         </dependencies>
     </dependencyManagement>

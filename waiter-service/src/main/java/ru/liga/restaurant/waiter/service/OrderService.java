@@ -2,12 +2,14 @@ package ru.liga.restaurant.waiter.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import ru.liga.restaurant.waiter.dto.request.UpdateOrderStatusRequestDto;
-import ru.liga.restaurant.waiter.dto.request.WaiterOrderRequestDto;
+import ru.liga.restaurant.waiter.client.KitchenClient;
+import ru.liga.restaurant.waiter.dto.request.*;
+import ru.liga.restaurant.waiter.dto.response.KitchenCheckResponseDto;
 import ru.liga.restaurant.waiter.dto.response.OrderStatusResponseDto;
 import ru.liga.restaurant.waiter.dto.response.PageResponseDto;
 import ru.liga.restaurant.waiter.dto.response.WaiterOrderResponseDto;
 import ru.liga.restaurant.waiter.entity.OrderPosition;
+import ru.liga.restaurant.waiter.entity.Menu;
 import ru.liga.restaurant.waiter.entity.OrderStatus;
 import ru.liga.restaurant.waiter.entity.WaiterOrder;
 import ru.liga.restaurant.waiter.exception.MenuNotFoundException;
@@ -18,6 +20,8 @@ import ru.liga.restaurant.waiter.mapper.WaiterOrderMapper;
 import ru.liga.restaurant.waiter.repository.OrderPositionRepository;
 import ru.liga.restaurant.waiter.repository.WaiterOrderRepository;
 
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -30,6 +34,7 @@ public class OrderService {
     private final OrderPositionRepository orderPositionRepository;
     private final WaiterOrderRepository waiterOrderRepository;
     private final MenuRepository menuRepository;
+    private final KitchenClient kitchenClient;
 
     public PageResponseDto<WaiterOrderResponseDto> findAll(int page, int size) {
         return toPage(waiterOrderRepository.findAll(), page, size);
@@ -100,27 +105,28 @@ public class OrderService {
     }
 
     public WaiterOrderResponseDto create(WaiterOrderRequestDto request) {
+        List<DishCheckRequestDto> kitchenPositions = new ArrayList<>();
+        for (OrderPositionRequestDto position : request.positions()) {
+            Menu menu = menuRepository.findById(position.menuPositionId())
+                    .orElseThrow(() -> new MenuNotFoundException(position.menuPositionId()));
+            kitchenPositions.add(new DishCheckRequestDto(menu.getDishId(), position.dishNum()));
+        }
 
-        for (var position : request.positions()) {
-            if (!menuRepository.existsById(position.menuPositionId())) {
-                throw new MenuNotFoundException(position.menuPositionId());
-            }
+        KitchenCheckRequestDto kitchenRequest = new KitchenCheckRequestDto(kitchenPositions);
+        KitchenCheckResponseDto kitchenResponse = kitchenClient.checkOrder(kitchenRequest);
+        if (!kitchenResponse.canPrepare()) {
+            throw new IllegalArgumentException("Кухня не может приготовить заказ");
         }
 
         WaiterOrder order = waiterOrderMapper.toEntity(request);
-
+        order.setStatus(OrderStatus.NEW);
+        order.setCreateDttm(OffsetDateTime.now());
         WaiterOrder savedOrder = waiterOrderRepository.save(order);
-
-        List<OrderPosition> positions = request.positions().stream()
-                .map(position -> orderPositionMapper.toEntity(
-                        position,
-                        savedOrder.getId()
-                ))
-                .map(orderPositionRepository::save)
-                .toList();
-
-        return waiterOrderMapper.toDto(savedOrder, positions);
+        List<OrderPosition> savedPositions = new ArrayList<>();
+        for (OrderPositionRequestDto position : request.positions()) {
+            OrderPosition orderPosition = orderPositionMapper.toEntity(position, savedOrder.getId());
+            savedPositions.add(orderPositionRepository.save(orderPosition));
+        }
+        return waiterOrderMapper.toDto(savedOrder, savedPositions);
     }
-
-
 }

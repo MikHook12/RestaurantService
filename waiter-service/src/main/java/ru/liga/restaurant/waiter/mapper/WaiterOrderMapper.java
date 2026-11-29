@@ -6,10 +6,8 @@ import ru.liga.restaurant.waiter.dto.request.WaiterOrderRequestDto;
 import ru.liga.restaurant.waiter.dto.response.OrderStatusResponseDto;
 import ru.liga.restaurant.waiter.dto.response.WaiterOrderResponseDto;
 import ru.liga.restaurant.waiter.entity.OrderPosition;
-import ru.liga.restaurant.waiter.entity.OrderStatus;
 import ru.liga.restaurant.waiter.entity.WaiterOrder;
 
-import java.time.OffsetDateTime;
 import java.util.List;
 
 @Component
@@ -21,8 +19,8 @@ public class WaiterOrderMapper {
     public WaiterOrder toEntity(WaiterOrderRequestDto dto) {
         return new WaiterOrder(
                 null,
-                OrderStatus.NEW,
-                OffsetDateTime.now(),
+                null,
+                null,
                 dto.waiterId(),
                 dto.tableNo()
         );

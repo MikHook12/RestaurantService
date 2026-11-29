@@ -40,10 +40,10 @@ public class OrderRestController {
         return ResponseEntity.ok(service.findOrderStatus(id));
     }
 
-    @PostMapping()
+    @PostMapping
     public ResponseEntity<WaiterOrderResponseDto> createOrder(@RequestBody @Valid WaiterOrderRequestDto request) {
         WaiterOrderResponseDto response = service.create(request);
-        return ResponseEntity.created(URI.create("/api/v1/order/" + response.id())).body(response);
+        return ResponseEntity.created(URI.create("/api/v1/orders/" + response.id())).body(response);
     }
 
     @PutMapping("/{id}")

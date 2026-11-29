@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ru.liga.restaurant.kitchen.dto.request.DishRequestDto;
+import ru.liga.restaurant.kitchen.dto.request.DishUpdateRequestDto;
 import ru.liga.restaurant.kitchen.dto.request.KitchenCheckRequestDto;
 import ru.liga.restaurant.kitchen.dto.response.DishResponseDto;
 import ru.liga.restaurant.kitchen.dto.response.KitchenCheckResponseDto;
@@ -40,7 +41,7 @@ public class DishRestController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<DishResponseDto> update(@RequestBody @Valid DishRequestDto request, @PathVariable Long id) {
+    public ResponseEntity<DishResponseDto> update(@RequestBody @Valid DishUpdateRequestDto request, @PathVariable Long id) {
         return ResponseEntity.ok(service.updateDishInfo(id, request));
     }
 

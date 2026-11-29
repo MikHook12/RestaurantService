@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import ru.liga.restaurant.kitchen.dto.request.DishCheckRequestDto;
 import ru.liga.restaurant.kitchen.dto.request.DishRequestDto;
+import ru.liga.restaurant.kitchen.dto.request.DishUpdateRequestDto;
 import ru.liga.restaurant.kitchen.dto.request.KitchenCheckRequestDto;
 import ru.liga.restaurant.kitchen.dto.response.DishResponseDto;
 import ru.liga.restaurant.kitchen.dto.response.KitchenCheckResponseDto;
@@ -23,58 +24,40 @@ public class DishService {
     private final DishRepository repository;
 
     public DishResponseDto createDish(DishRequestDto request) {
-        Dish dish = repository.save(mapper.toEntity(request));
-        return mapper.toDto(dish);
+        return mapper.toDto(repository.save(mapper.toEntity(request)));
     }
 
     public DishResponseDto getDishInfo(Long id) {
-        return repository.findById(id)
-                .map(mapper::toDto)
-                .orElseThrow(() -> new DishNotFoundException(id));
+        return mapper.toDto(getDish(id));
     }
 
-    public DishResponseDto updateDishInfo(Long id, DishRequestDto request) {
-        Dish dish = repository.findById(id)
-                .orElseThrow(() -> new DishNotFoundException(id));
-
+    public DishResponseDto updateDishInfo(Long id, DishUpdateRequestDto request) {
+        Dish dish = getDish(id);
         mapper.updateEntity(dish, request);
         return mapper.toDto(repository.save(dish));
     }
 
     public void delete(Long id) {
-        if (!repository.existsById(id)) {
-            throw new DishNotFoundException(id);
-        }
+        getDish(id);
         repository.deleteById(id);
     }
 
-
     public KitchenCheckResponseDto checkOrder(KitchenCheckRequestDto request) {
-
-
         Map<Long, Long> quantities = new HashMap<>();
-
         for (DishCheckRequestDto position : request.positions()) {
-            Long dishId = position.dishId();
-            Long quantity = position.quantity();
-
-            quantities.merge(dishId, quantity, Long::sum);
+            quantities.merge(position.dishId(), position.quantity(), Long::sum);
         }
 
-        for (Long dishId : quantities.keySet()) {
-
-            Dish dish = repository.findById(dishId).orElse(null);
-
-            if (dish == null || dish.getBalance() < quantities.get(dishId)) {
+        for (Map.Entry<Long, Long> position : quantities.entrySet()) {
+            Dish dish = repository.findById(position.getKey()).orElse(null);
+            if (dish == null || dish.getBalance() < position.getValue()) {
                 return new KitchenCheckResponseDto(false);
             }
         }
-
         return new KitchenCheckResponseDto(true);
-
     }
 
-//    я остановился на написании метода для Проверки возможности приготовления заказа кухней
-//    Задача: разобраться с методом, написать контроллеры для всех методов сервиса, подключить feign
-//
+    private Dish getDish(Long id) {
+        return repository.findById(id).orElseThrow(() -> new DishNotFoundException(id));
+    }
 }

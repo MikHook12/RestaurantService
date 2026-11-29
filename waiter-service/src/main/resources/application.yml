@@ -1,4 +1,11 @@
 spring:
+  cloud:
+    openfeign:
+      client:
+        config:
+          kitchen-service:
+            connectTimeout: 2000
+            readTimeout: 5000
   jackson:
     deserialization:
       accept-float-as-int: false
@@ -25,3 +32,6 @@ logging:
       max-file-size: 5MB
       max-history: 7
       total-size-cap: 50MB
+
+kitchen-service:
+  url: ${KITCHEN_SERVICE_URL:http://localhost:28080}
