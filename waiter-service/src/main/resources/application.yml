@@ -35,3 +35,8 @@ logging:
 
 kitchen-service:
   url: ${KITCHEN_SERVICE_URL:http://localhost:28080}
+
+springdoc:
+  paths-to-match: /api/**
+  swagger-ui:
+    path: /swagger-ui.html

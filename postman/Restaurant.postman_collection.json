@@ -1,0 +1,787 @@
+{
+  "info": {
+    "_postman_id": "2bbcf375-54b3-45d6-9b8a-c00acdd7765e",
+    "name": "Restaurant — ДЗ 4. Web",
+    "description": "Примеры запросов для ДЗ №4. Запускайте по порядку: кухня, меню, заказы, удаление, ошибки. В Variables задаются адреса сервисов. ID созданных блюд, меню и заказов сохраняются автоматически одной строкой скрипта. Ожидаемый код ответа указан в описании каждого запроса. Удаление демонстрируется на отдельных временных записях.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "waiterBaseUrl",
+      "value": "http://localhost:18080",
+      "type": "string"
+    },
+    {
+      "key": "kitchenBaseUrl",
+      "value": "http://localhost:28080",
+      "type": "string"
+    },
+    {
+      "key": "dishId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "menuId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "unusedMenuId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "unusedDishId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "missingId",
+      "value": "9223372036854775807",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Кухня",
+      "item": [
+        {
+          "name": "Создать блюдо кухни",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{kitchenBaseUrl}}/api/v1/dishes",
+              "host": [
+                "{{kitchenBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes"
+              ]
+            },
+            "description": "Создаёт собственное блюдо коллекции. Его ID автоматически используется в меню.\n\nОжидаемый HTTP-статус: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"balance\": 10,\n  \"shortName\": \"Суп\",\n  \"dishComposition\": \"Вода, овощи, соль\",\n  \"cookingTime\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"dishId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Получить блюдо",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{kitchenBaseUrl}}/api/v1/dishes/{{dishId}}",
+              "host": [
+                "{{kitchenBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes",
+                "{{dishId}}"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Изменить состав и время приготовления",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{kitchenBaseUrl}}/api/v1/dishes/{{dishId}}",
+              "host": [
+                "{{kitchenBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes",
+                "{{dishId}}"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dishComposition\": \"Вода, овощи, соль, зелень\",\n  \"cookingTime\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Проверить достаточное количество",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{kitchenBaseUrl}}/api/v1/dishes/check",
+              "host": [
+                "{{kitchenBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes",
+                "check"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 200. В ответе canPrepare: true.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"positions\": [\n    {\n      \"dishId\": {{dishId}},\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Проверить недостаточное количество",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{kitchenBaseUrl}}/api/v1/dishes/check",
+              "host": [
+                "{{kitchenBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes",
+                "check"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 200. В ответе canPrepare: false.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"positions\": [\n    {\n      \"dishId\": {{dishId}},\n      \"quantity\": 11\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02. Меню",
+      "item": [
+        {
+          "name": "Создать позицию меню",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/menu",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu"
+              ]
+            },
+            "description": "dishId берётся из ответа кухни; menuId сохраняется отдельно.\n\nОжидаемый HTTP-статус: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dishId\": {{dishId}},\n  \"dishName\": \"Суп\",\n  \"cost\": 250\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"menuId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Получить меню с пагинацией",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/menu?page=0&size=10",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Получить позицию меню",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/menu/{{menuId}}",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "{{menuId}}"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Изменить позицию меню",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/menu/{{menuId}}",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "{{menuId}}"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dishId\": {{dishId}},\n  \"dishName\": \"Овощной суп\",\n  \"cost\": 275\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03. Заказы",
+      "item": [
+        {
+          "name": "Создать заказ — вызов кухни через Feign",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"waiterId\": 1,\n  \"tableNo\": \"A1\",\n  \"positions\": [\n    {\n      \"menuPositionId\": {{menuId}},\n      \"dishNum\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"orderId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Получить все заказы с пагинацией",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders?page=0&size=10",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Получить заказы со статусом NEW",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders?status=NEW&page=0&size=10",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "NEW"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Получить конкретный заказ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders/{{orderId}}",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Получить статус заказа",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders/{{orderId}}/status",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "status"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 200."
+          },
+          "response": []
+        },
+        {
+          "name": "Обновить статус заказа",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders/{{orderId}}",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"READY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04. Удаление",
+      "item": [
+        {
+          "name": "Создать отдельную позицию для удаления",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/menu",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dishId\": {{dishId}},\n  \"dishName\": \"Временная позиция коллекции\",\n  \"cost\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"unusedMenuId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Удалить неиспользуемую позицию",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/menu/{{unusedMenuId}}",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu",
+                "{{unusedMenuId}}"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 204."
+          },
+          "response": []
+        },
+        {
+          "name": "Создать отдельное блюдо для удаления",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{kitchenBaseUrl}}/api/v1/dishes",
+              "host": [
+                "{{kitchenBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"balance\": 0,\n  \"shortName\": \"Временное блюдо коллекции\",\n  \"dishComposition\": \"Вода\",\n  \"cookingTime\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"unusedDishId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Удалить отдельное блюдо",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{kitchenBaseUrl}}/api/v1/dishes/{{unusedDishId}}",
+              "host": [
+                "{{kitchenBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes",
+                "{{unusedDishId}}"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 204."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05. Ошибки",
+      "item": [
+        {
+          "name": "Некорректные название и цена меню",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/menu",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dishId\": {{dishId}},\n  \"dishName\": \" \",\n  \"cost\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Несуществующий заказ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders/{{missingId}}",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{missingId}}"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 404."
+          },
+          "response": []
+        },
+        {
+          "name": "Пустой заказ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "Ожидаемый HTTP-статус: 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"waiterId\": 1,\n  \"tableNo\": \"A1\",\n  \"positions\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

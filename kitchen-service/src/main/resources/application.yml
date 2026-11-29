@@ -20,3 +20,8 @@ logging:
       max-file-size: 5MB
       max-history: 7
       total-size-cap: 50MB
+
+springdoc:
+  paths-to-match: /api/**
+  swagger-ui:
+    path: /swagger-ui.html
