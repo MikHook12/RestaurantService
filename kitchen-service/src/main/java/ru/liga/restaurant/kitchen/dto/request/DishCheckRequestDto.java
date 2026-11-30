@@ -1,15 +1,14 @@
 package ru.liga.restaurant.kitchen.dto.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 public record DishCheckRequestDto(
-        @NotNull(message = "Укажите идентификатор блюда")
-        @Positive(message = "Идентификатор блюда должен быть больше нуля")
-        @Schema(description = "ID блюда кухни", example = "2")
-        Long dishId,
+        @NotBlank(message = "Название блюда не должно быть пустым")
+        @Schema(description = "Название блюда, совпадающее с shortName на кухне", example = "Суп")
+        String dishName,
 
         @NotNull(message = "Укажите количество порций")
         @Positive(message = "Количество порций должно быть больше нуля")

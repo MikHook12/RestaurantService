@@ -109,7 +109,7 @@ public class OrderService {
         for (OrderPositionRequestDto position : request.positions()) {
             Menu menu = menuRepository.findById(position.menuPositionId())
                     .orElseThrow(() -> new MenuNotFoundException(position.menuPositionId()));
-            kitchenPositions.add(new DishCheckRequestDto(menu.getDishId(), position.dishNum()));
+            kitchenPositions.add(new DishCheckRequestDto(menu.getDishName(), position.dishNum()));
         }
 
         KitchenCheckRequestDto kitchenRequest = new KitchenCheckRequestDto(kitchenPositions);

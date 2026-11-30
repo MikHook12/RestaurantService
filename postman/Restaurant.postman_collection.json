@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "2bbcf375-54b3-45d6-9b8a-c00acdd7765e",
     "name": "Restaurant — ДЗ 4. Web",
-    "description": "Примеры запросов для ДЗ №4. Запускайте по порядку: кухня, меню, заказы, удаление, ошибки. В Variables задаются адреса сервисов. ID созданных блюд, меню и заказов сохраняются автоматически одной строкой скрипта. Ожидаемый код ответа указан в описании каждого запроса. Удаление демонстрируется на отдельных временных записях.",
+    "description": "Примеры запросов для ДЗ №4. Запускайте по порядку: кухня, меню, заказы, удаление, ошибки. В Variables задаются адреса сервисов. ID созданных блюд, меню и заказов сохраняются автоматически. Меню и кухня связываются по названию dishName; их ID независимы. Ожидаемый код ответа указан в описании каждого запроса. Удаление демонстрируется на отдельных временных записях.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -14,6 +14,11 @@
     {
       "key": "kitchenBaseUrl",
       "value": "http://localhost:28080",
+      "type": "string"
+    },
+    {
+      "key": "dishName",
+      "value": "Суп",
       "type": "string"
     },
     {
@@ -72,10 +77,10 @@
                 "dishes"
               ]
             },
-            "description": "Создаёт собственное блюдо коллекции. Его ID автоматически используется в меню.\n\nОжидаемый HTTP-статус: 201.",
+            "description": "Создаёт собственное блюдо коллекции. Его название автоматически используется в меню; ID нужен только для CRUD кухни.\n\nОжидаемый HTTP-статус: 201.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"balance\": 10,\n  \"shortName\": \"Суп\",\n  \"dishComposition\": \"Вода, овощи, соль\",\n  \"cookingTime\": 15\n}",
+              "raw": "{\n  \"balance\": 10,\n  \"shortName\": \"{{dishName}}\",\n  \"dishComposition\": \"Вода, овощи, соль\",\n  \"cookingTime\": 15\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -90,7 +95,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.set(\"dishId\", pm.response.json().id);"
+                  "pm.collectionVariables.set(\"dishId\", pm.response.json().id);",
+                  "pm.collectionVariables.set(\"dishName\", pm.response.json().shortName);"
                 ]
               }
             }
@@ -177,7 +183,7 @@
             "description": "Ожидаемый HTTP-статус: 200. В ответе canPrepare: true.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"positions\": [\n    {\n      \"dishId\": {{dishId}},\n      \"quantity\": 2\n    }\n  ]\n}",
+              "raw": "{\n  \"positions\": [\n    {\n      \"dishName\": \"{{dishName}}\",\n      \"quantity\": 2\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -212,7 +218,7 @@
             "description": "Ожидаемый HTTP-статус: 200. В ответе canPrepare: false.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"positions\": [\n    {\n      \"dishId\": {{dishId}},\n      \"quantity\": 11\n    }\n  ]\n}",
+              "raw": "{\n  \"positions\": [\n    {\n      \"dishName\": \"{{dishName}}\",\n      \"quantity\": 11\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -248,10 +254,10 @@
                 "menu"
               ]
             },
-            "description": "dishId берётся из ответа кухни; menuId сохраняется отдельно.\n\nОжидаемый HTTP-статус: 201.",
+            "description": "Название dishName должно совпадать с shortName блюда кухни. ID меню и блюда независимы.\n\nОжидаемый HTTP-статус: 201.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"dishId\": {{dishId}},\n  \"dishName\": \"Суп\",\n  \"cost\": 250\n}",
+              "raw": "{\n  \"dishName\": \"{{dishName}}\",\n  \"cost\": 250\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -348,7 +354,7 @@
             "description": "Ожидаемый HTTP-статус: 200.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"dishId\": {{dishId}},\n  \"dishName\": \"Овощной суп\",\n  \"cost\": 275\n}",
+              "raw": "{\n  \"dishName\": \"{{dishName}}\",\n  \"cost\": 275\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -579,7 +585,7 @@
             "description": "Ожидаемый HTTP-статус: 201.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"dishId\": {{dishId}},\n  \"dishName\": \"Временная позиция коллекции\",\n  \"cost\": 0\n}",
+              "raw": "{\n  \"dishName\": \"Временная позиция коллекции\",\n  \"cost\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -716,7 +722,7 @@
             "description": "Ожидаемый HTTP-статус: 400.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"dishId\": {{dishId}},\n  \"dishName\": \" \",\n  \"cost\": -1\n}",
+              "raw": "{\n  \"dishName\": \" \",\n  \"cost\": -1\n}",
               "options": {
                 "raw": {
                   "language": "json"

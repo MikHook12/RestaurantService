@@ -22,6 +22,12 @@ public class DishRepository {
                 .toList();
     }
 
+    public Optional<Dish> findByShortName(String shortName) {
+        return findAll().stream()
+                .filter(dish -> shortName.equals(dish.getShortName()))
+                .findFirst();
+    }
+
     public Optional<Dish> findById(Long id) {
         return Optional.ofNullable(storage.get(id));
     }

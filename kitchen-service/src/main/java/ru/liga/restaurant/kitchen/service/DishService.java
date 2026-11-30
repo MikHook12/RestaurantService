@@ -43,13 +43,13 @@ public class DishService {
     }
 
     public KitchenCheckResponseDto checkOrder(KitchenCheckRequestDto request) {
-        Map<Long, Long> quantities = new HashMap<>();
+        Map<String, Long> quantities = new HashMap<>();
         for (DishCheckRequestDto position : request.positions()) {
-            quantities.merge(position.dishId(), position.quantity(), Long::sum);
+            quantities.merge(position.dishName(), position.quantity(), Long::sum);
         }
 
-        for (Map.Entry<Long, Long> position : quantities.entrySet()) {
-            Dish dish = repository.findById(position.getKey()).orElse(null);
+        for (Map.Entry<String, Long> position : quantities.entrySet()) {
+            Dish dish = repository.findByShortName(position.getKey()).orElse(null);
             if (dish == null || dish.getBalance() < position.getValue()) {
                 return new KitchenCheckResponseDto(false);
             }
