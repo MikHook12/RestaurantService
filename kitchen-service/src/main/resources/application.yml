@@ -14,6 +14,7 @@ logging:
   level:
     root: INFO
     org.springframework: INFO
+    ru.liga.restaurant.kitchen: DEBUG
 
   logback:
     rollingpolicy:

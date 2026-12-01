@@ -1,6 +1,7 @@
 package ru.liga.restaurant.waiter.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.liga.restaurant.waiter.client.KitchenClient;
 import ru.liga.restaurant.waiter.dto.request.*;
@@ -26,6 +27,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class OrderService {
 
     private final WaiterOrderMapper waiterOrderMapper;
@@ -41,11 +43,13 @@ public class OrderService {
     }
 
     public WaiterOrderResponseDto findById(Long id) {
+        log.debug("Ищем заказ с id = {}", id);
         return waiterOrderRepository.findById(id)
                 .map(order -> waiterOrderMapper.toDto(
                         order,
                         orderPositionRepository.findByOrderId(order.getId())))
                 .orElseThrow(() -> new OrderNotFoundException(id));
+
 
     }
 
@@ -55,8 +59,10 @@ public class OrderService {
 
     public OrderStatusResponseDto updateOrderStatus(Long id, UpdateOrderStatusRequestDto statusUpdate) {
         WaiterOrder order = getOrder(id);
+        OrderStatus oldStatus = order.getStatus();
         order.setStatus(statusUpdate.status());
         waiterOrderRepository.save(order);
+        log.info("Изменен статус заказа: orderId={}, oldStatus={}, newStatus={}", id, oldStatus, order.getStatus());
         return waiterOrderMapper.toStatusDto(order);
     }
 
@@ -105,6 +111,8 @@ public class OrderService {
     }
 
     public WaiterOrderResponseDto create(WaiterOrderRequestDto request) {
+        log.info("Начато создание заказа, waiterId = {}", request.waiterId());
+
         List<DishCheckRequestDto> kitchenPositions = new ArrayList<>();
         for (OrderPositionRequestDto position : request.positions()) {
             Menu menu = menuRepository.findById(position.menuPositionId())
@@ -114,7 +122,10 @@ public class OrderService {
 
         KitchenCheckRequestDto kitchenRequest = new KitchenCheckRequestDto(kitchenPositions);
         KitchenCheckResponseDto kitchenResponse = kitchenClient.checkOrder(kitchenRequest);
+        log.debug("Результат проверки заказа в kitchen-service: waiterId={}, canPrepare={}",
+                request.waiterId(), kitchenResponse.canPrepare());
         if (!kitchenResponse.canPrepare()) {
+            log.warn("Кухня отклонила заказ, waiterId = {}", request.waiterId());
             throw new IllegalArgumentException("Кухня не может приготовить заказ");
         }
 
@@ -127,6 +138,8 @@ public class OrderService {
             OrderPosition orderPosition = orderPositionMapper.toEntity(position, savedOrder.getId());
             savedPositions.add(orderPositionRepository.save(orderPosition));
         }
+
+        log.info("Заказ создан: orderId={}, waiterId={}", savedOrder.getId(), savedOrder.getWaiterId());
         return waiterOrderMapper.toDto(savedOrder, savedPositions);
     }
 }

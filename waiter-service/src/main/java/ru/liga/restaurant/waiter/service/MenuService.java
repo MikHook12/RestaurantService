@@ -1,6 +1,7 @@
 package ru.liga.restaurant.waiter.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.liga.restaurant.waiter.dto.request.MenuRequestDto;
 import ru.liga.restaurant.waiter.dto.response.MenuResponseDto;
@@ -16,6 +17,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class MenuService {
 
     private final MenuMapper mapper;
@@ -39,6 +41,7 @@ public class MenuService {
 
     public MenuResponseDto create(MenuRequestDto requestDto){
         Menu menu = repository.save(mapper.toEntity(requestDto));
+        log.info("Позиция меня создана: menuId = {}, dishName = {}", menu.getId(), menu.getDishName());
         return mapper.toDto(menu);
     }
 
@@ -47,6 +50,8 @@ public class MenuService {
                 .orElseThrow(() -> new MenuNotFoundException(id));
 
         mapper.updateEntity(menu, requestDto);
+        log.info("Позиция меню обновлена: menuId = {}, menuDishName = {}, menuCost = {}", menu.getId(),
+                menu.getDishName(), menu.getCost());
         return mapper.toDto(repository.save(menu));
 
     }
@@ -56,9 +61,11 @@ public class MenuService {
             throw new MenuNotFoundException(id);
         }
         if (orderPositionRepository.existsByMenuPositionId(id)) {
+            log.warn("Попытка удалить позицию из меню с id = {}, которая используется в заказе", id);
             throw new MenuInUseException(id);
         }
         repository.deleteById(id);
+        log.info("Позиция меня с id = {} удалена", id);
     }
 
     public PageResponseDto<MenuResponseDto> findAll(int page, int size) {

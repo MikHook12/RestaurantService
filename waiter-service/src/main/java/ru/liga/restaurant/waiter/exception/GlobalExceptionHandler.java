@@ -1,6 +1,7 @@
 package ru.liga.restaurant.waiter.exception;
 
 import feign.FeignException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -18,6 +19,7 @@ import ru.liga.restaurant.waiter.dto.response.ErrorResponseDto;
 import java.util.stream.Collectors;
 
 @RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(MenuNotFoundException.class)
@@ -46,6 +48,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(FeignException.class)
     public ResponseEntity<ErrorResponseDto> handleKitchenError(FeignException ex) {
+        log.error("Ошибка взаимодействия с kitchen-service", ex);
         ErrorResponseDto error = new ErrorResponseDto(503, "Не удалось обратиться к кухне. Попробуйте позже");
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(error);
     }
