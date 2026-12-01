@@ -1,32 +1,26 @@
 package ru.liga.restaurant.waiter.mapper;
 
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 import ru.liga.restaurant.waiter.dto.request.MenuRequestDto;
 import ru.liga.restaurant.waiter.dto.response.MenuResponseDto;
 import ru.liga.restaurant.waiter.entity.Menu;
 
-@Component
-public class MenuMapper {
+/**
+ * Преобразование позиции меню в DTO и обратно.
+ */
+@Mapper(componentModel = "spring")
+public interface MenuMapper {
 
-    public Menu toEntity(MenuRequestDto dto) {
-        return new Menu(
-                null,
-                dto.dishName(),
-                dto.cost());
-    }
+    @Mapping(target = "id", ignore = true)
+    Menu toEntity(MenuRequestDto dto);
 
+    MenuResponseDto toDto(Menu menu);
 
-    public MenuResponseDto toDto(Menu menu) {
-        return new MenuResponseDto(
-                menu.getId(),
-                menu.getDishName(),
-                menu.getCost());
-    }
-
-
-    public void updateEntity(Menu menu, MenuRequestDto dto) {
-        menu.setCost(dto.cost());
-        menu.setDishName(dto.dishName());
-
-    }
+    /**
+     * Обновляет название и цену, сохраняя ID позиции меню.
+     */
+    @Mapping(target = "id", ignore = true)
+    void updateEntity(@MappingTarget Menu menu, MenuRequestDto dto);
 }

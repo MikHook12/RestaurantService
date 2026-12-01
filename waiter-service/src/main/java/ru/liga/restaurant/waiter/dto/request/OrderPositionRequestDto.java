@@ -1,10 +1,12 @@
 package ru.liga.restaurant.waiter.dto.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
+/**
+ * Позиция меню и количество порций для заказа.
+ */
 public record OrderPositionRequestDto(
         @NotNull(message = "Укажите идентификатор позиции меню")
         @Positive(message = "Идентификатор позиции меню должен быть больше нуля")

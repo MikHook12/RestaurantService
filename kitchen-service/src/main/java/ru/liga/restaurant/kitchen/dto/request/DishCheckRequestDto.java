@@ -5,6 +5,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
+/**
+ * Название блюда и количество порций для проверки кухни.
+ */
 public record DishCheckRequestDto(
         @NotBlank(message = "Название блюда не должно быть пустым")
         @Schema(description = "Название блюда, совпадающее с shortName на кухне", example = "Суп")

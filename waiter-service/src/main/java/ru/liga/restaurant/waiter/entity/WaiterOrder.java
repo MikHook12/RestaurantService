@@ -7,6 +7,9 @@ import lombok.Setter;
 
 import java.time.OffsetDateTime;
 
+/**
+ * Заказ сервиса официантов.
+ */
 @Setter
 @Getter
 @NoArgsConstructor
@@ -17,5 +20,4 @@ public class WaiterOrder implements HasId {
     private OffsetDateTime createDttm;
     private Long waiterId;
     private String tableNo;
-
 }

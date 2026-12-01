@@ -7,6 +7,9 @@ import lombok.Setter;
 
 import java.time.OffsetDateTime;
 
+/**
+ * Заказ на стороне кухни.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

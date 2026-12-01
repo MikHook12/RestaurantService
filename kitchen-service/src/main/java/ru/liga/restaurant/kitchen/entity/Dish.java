@@ -5,6 +5,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Блюдо кухни с остатком порций и временем приготовления.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

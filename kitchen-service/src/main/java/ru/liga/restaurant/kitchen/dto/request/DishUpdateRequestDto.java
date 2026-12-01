@@ -1,11 +1,13 @@
 package ru.liga.restaurant.kitchen.dto.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
+/**
+ * Состав и время приготовления для обновления блюда.
+ */
 public record DishUpdateRequestDto(
         @NotBlank(message = "Состав блюда не должен быть пустым")
         @Schema(description = "Новый состав блюда", example = "Вода, овощи, соль, зелень")

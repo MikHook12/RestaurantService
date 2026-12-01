@@ -4,16 +4,19 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import ru.liga.restaurant.waiter.dto.request.MenuRequestDto;
 import ru.liga.restaurant.waiter.dto.response.MenuResponseDto;
-import ru.liga.restaurant.waiter.entity.Menu;
-import ru.liga.restaurant.waiter.exception.MenuNotFoundException;
-import ru.liga.restaurant.waiter.exception.MenuInUseException;
-import ru.liga.restaurant.waiter.mapper.MenuMapper;
 import ru.liga.restaurant.waiter.dto.response.PageResponseDto;
+import ru.liga.restaurant.waiter.entity.Menu;
+import ru.liga.restaurant.waiter.exception.MenuInUseException;
+import ru.liga.restaurant.waiter.exception.MenuNotFoundException;
+import ru.liga.restaurant.waiter.mapper.MenuMapper;
 import ru.liga.restaurant.waiter.repository.MenuRepository;
 import ru.liga.restaurant.waiter.repository.OrderPositionRepository;
 
 import java.util.List;
 
+/**
+ * Создание, получение и изменение позиций меню.
+ */
 @Service
 @RequiredArgsConstructor
 public class MenuService {
@@ -23,34 +26,28 @@ public class MenuService {
     private final MenuRepository repository;
     private final OrderPositionRepository orderPositionRepository;
 
-
-    private List<MenuResponseDto> findAllMenu(){
-        return repository.findAll().stream()
-                .map(mapper::toDto)
-                .toList();
-    }
-
-    public MenuResponseDto findById(Long id){
+    public MenuResponseDto getById(Long id) {
         return repository.findById(id)
                 .map(mapper::toDto)
                 .orElseThrow(() -> new MenuNotFoundException(id));
-
     }
 
-    public MenuResponseDto create(MenuRequestDto requestDto){
+    public MenuResponseDto create(MenuRequestDto requestDto) {
         Menu menu = repository.save(mapper.toEntity(requestDto));
         return mapper.toDto(menu);
     }
 
-    public MenuResponseDto update(Long id, MenuRequestDto requestDto){
+    public MenuResponseDto update(Long id, MenuRequestDto requestDto) {
         Menu menu = repository.findById(id)
                 .orElseThrow(() -> new MenuNotFoundException(id));
 
         mapper.updateEntity(menu, requestDto);
         return mapper.toDto(repository.save(menu));
-
     }
 
+    /**
+     * Удаляет позицию меню, если она не используется в заказах.
+     */
     public void delete(Long id) {
         if (!repository.existsById(id)) {
             throw new MenuNotFoundException(id);
@@ -61,8 +58,7 @@ public class MenuService {
         repository.deleteById(id);
     }
 
-    public PageResponseDto<MenuResponseDto> findAll(int page, int size) {
-
+    public PageResponseDto<MenuResponseDto> getAll(int page, int size) {
         if (page < 0 || size <= 0) {
             throw new IllegalArgumentException(
                     "Номер страницы не может быть отрицательным, " +
@@ -70,17 +66,12 @@ public class MenuService {
             );
         }
 
-        List<MenuResponseDto> menu = findAllMenu();
-
-        int totalElements = menu.size();
-        int totalPages = (int) Math.ceil((double) totalElements / size);
-
-        long offset = (long) page * size;
-
-        List<MenuResponseDto> content = menu.stream()
-                .skip(offset)
-                .limit(size)
+        List<MenuResponseDto> content = repository.findAll(page, size).stream()
+                .map(mapper::toDto)
                 .toList();
+
+        long totalElements = repository.count();
+        int totalPages = (int) Math.ceil((double) totalElements / size);
 
         return new PageResponseDto<>(
                 content,
@@ -90,5 +81,4 @@ public class MenuService {
                 totalPages
         );
     }
-
 }
