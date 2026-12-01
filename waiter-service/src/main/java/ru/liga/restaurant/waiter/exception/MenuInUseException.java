@@ -1,5 +1,8 @@
 package ru.liga.restaurant.waiter.exception;
 
+/**
+ * Ошибка удаления позиции меню, которая используется в заказе.
+ */
 public class MenuInUseException extends RuntimeException {
 
     public MenuInUseException(Long id) {

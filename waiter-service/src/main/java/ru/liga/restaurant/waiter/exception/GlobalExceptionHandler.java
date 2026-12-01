@@ -3,21 +3,22 @@ package ru.liga.restaurant.waiter.exception;
 import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import tools.jackson.databind.exc.MismatchedInputException;
-import ru.liga.restaurant.waiter.entity.OrderStatus;
-
-import java.util.Arrays;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import ru.liga.restaurant.waiter.dto.response.ErrorResponseDto;
+import ru.liga.restaurant.waiter.entity.OrderStatus;
+import tools.jackson.databind.exc.MismatchedInputException;
 
+import java.util.Arrays;
 import java.util.stream.Collectors;
 
+/**
+ * Обработка исключений и формирование ответов с ошибками.
+ */
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {

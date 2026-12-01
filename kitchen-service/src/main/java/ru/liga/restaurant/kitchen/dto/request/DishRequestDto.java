@@ -1,12 +1,14 @@
 package ru.liga.restaurant.kitchen.dto.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 
+/**
+ * Данные для создания блюда.
+ */
 public record DishRequestDto(
         @NotNull(message = "Укажите остаток порций")
         @PositiveOrZero(message = "Остаток порций не может быть отрицательным")

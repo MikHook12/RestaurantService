@@ -1,7 +1,6 @@
 package ru.liga.restaurant.waiter.dto.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -10,6 +9,9 @@ import jakarta.validation.constraints.Positive;
 
 import java.util.List;
 
+/**
+ * Данные для создания заказа с его позициями.
+ */
 public record WaiterOrderRequestDto(
         @NotNull(message = "Укажите идентификатор официанта")
         @Positive(message = "Идентификатор официанта должен быть больше нуля")

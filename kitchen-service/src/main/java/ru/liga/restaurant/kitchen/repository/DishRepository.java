@@ -3,29 +3,25 @@ package ru.liga.restaurant.kitchen.repository;
 import org.springframework.stereotype.Repository;
 import ru.liga.restaurant.kitchen.entity.Dish;
 
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+/**
+ * Хранение и поиск блюд в памяти.
+ */
 @Repository
 public class DishRepository {
-    
+
     private final Map<Long, Dish> storage = new ConcurrentHashMap<>();
     private final AtomicLong idGenerator = new AtomicLong();
 
-    public List<Dish> findAll() {
+    public List<Dish> findByShortNameIn(Collection<String> shortNames) {
+        Set<String> names = new HashSet<>(shortNames);
         return storage.values().stream()
+                .filter(dish -> names.contains(dish.getShortName()))
                 .sorted(Comparator.comparing(Dish::getId))
                 .toList();
-    }
-
-    public Optional<Dish> findByShortName(String shortName) {
-        return findAll().stream()
-                .filter(dish -> shortName.equals(dish.getShortName()))
-                .findFirst();
     }
 
     public Optional<Dish> findById(Long id) {
@@ -38,10 +34,6 @@ public class DishRepository {
         }
         storage.put(entity.getId(), entity);
         return entity;
-    }
-
-    public boolean existsById(Long id) {
-        return storage.containsKey(id);
     }
 
     public boolean deleteById(Long id) {

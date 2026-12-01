@@ -5,6 +5,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Связь заказа кухни с блюдом и количеством порций.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

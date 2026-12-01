@@ -17,6 +17,9 @@ import ru.liga.restaurant.kitchen.repository.DishRepository;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Работа с блюдами и проверка остатков на кухне.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -50,6 +53,9 @@ public class DishService {
         log.info("Блюдо удалено: dishId={}", id);
     }
 
+    /**
+     * Проверяет суммарное количество порций по названиям блюд. Остатки не списывает.
+     */
     public KitchenCheckResponseDto checkOrder(KitchenCheckRequestDto request) {
         Map<String, Long> quantities = new HashMap<>();
         for (DishCheckRequestDto position : request.positions()) {
@@ -57,8 +63,13 @@ public class DishService {
             quantities.merge(position.dishName(), position.quantity(), Long::sum);
         }
 
+        Map<String, Dish> dishesByName = new HashMap<>();
+        for (Dish dish : repository.findByShortNameIn(quantities.keySet())) {
+            dishesByName.putIfAbsent(dish.getShortName(), dish);
+        }
+
         for (Map.Entry<String, Long> position : quantities.entrySet()) {
-            Dish dish = repository.findByShortName(position.getKey()).orElse(null);
+            Dish dish = dishesByName.get(position.getKey());
             if (dish == null) {
                 log.warn("Блюдо не найдено: dishName={}", position.getKey());
                 return new KitchenCheckResponseDto(false);

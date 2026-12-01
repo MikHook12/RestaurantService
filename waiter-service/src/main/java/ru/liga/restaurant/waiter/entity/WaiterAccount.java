@@ -4,8 +4,12 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
 import java.time.OffsetDateTime;
 
+/**
+ * Данные официанта.
+ */
 @Setter
 @Getter
 @NoArgsConstructor
@@ -14,5 +18,4 @@ public class WaiterAccount {
     private Long id;
     private String name;
     private OffsetDateTime employmentDate;
-
 }

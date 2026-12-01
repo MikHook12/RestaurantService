@@ -4,15 +4,16 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import ru.liga.restaurant.waiter.dto.request.MenuRequestDto;
 import ru.liga.restaurant.waiter.dto.response.MenuResponseDto;
 import ru.liga.restaurant.waiter.dto.response.PageResponseDto;
 import ru.liga.restaurant.waiter.service.MenuService;
 
-import java.net.URI;
-
+/**
+ * Запросы для работы с меню.
+ */
 @Tag(name = "Меню")
 @RestController
 @RequestMapping("/api/v1/menu")
@@ -23,36 +24,35 @@ public class MenuRestController {
 
     @Operation(summary = "Получить позицию меню")
     @GetMapping("/{id}")
-    public ResponseEntity<MenuResponseDto> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(service.findById(id));
+    public MenuResponseDto getById(@PathVariable Long id) {
+        return service.getById(id);
     }
 
     @Operation(summary = "Создать позицию меню")
     @PostMapping
-    public ResponseEntity<MenuResponseDto> create(@RequestBody @Valid MenuRequestDto request) {
-        MenuResponseDto response = service.create(request);
-        return ResponseEntity.created(URI.create("/api/v1/menu/" + response.id())).body(response);
+    @ResponseStatus(HttpStatus.CREATED)
+    public MenuResponseDto create(@RequestBody @Valid MenuRequestDto request) {
+        return service.create(request);
     }
-
 
     @Operation(summary = "Изменить позицию меню")
     @PutMapping("/{id}")
-    public ResponseEntity<MenuResponseDto> update(@PathVariable Long id, @RequestBody @Valid MenuRequestDto request){
-        return ResponseEntity.ok(service.update(id, request));
+    public MenuResponseDto update(@PathVariable Long id, @RequestBody @Valid MenuRequestDto request) {
+        return service.update(id, request);
     }
 
     @Operation(summary = "Удалить позицию меню")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id){
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
         service.delete(id);
-        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Получить меню с пагинацией")
     @GetMapping
-    public ResponseEntity<PageResponseDto<MenuResponseDto>> get(@RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
-    ) {
-        return ResponseEntity.ok(service.findAll(page, size));
+    public PageResponseDto<MenuResponseDto> get(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return service.getAll(page, size);
     }
 }

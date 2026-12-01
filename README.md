@@ -18,8 +18,8 @@
 - Postman-коллекция с примерами запросов и сохранением ID.
 
 Технологии: Java 21, Spring Boot 4.1.2, Spring Cloud OpenFeign, Maven,
-Lombok, springdoc-openapi 3.2.1, PostgreSQL 16, Liquibase и Docker Compose.
-Версии Spring Cloud и springdoc управляются в модуле `bom`.
+Lombok, MapStruct 1.6.3, springdoc-openapi 3.2.1, PostgreSQL 16, Liquibase и Docker Compose.
+Версии Spring Cloud, springdoc и MapStruct управляются в модуле `bom`.
 Совместимость springdoc с Spring Boot указана в [официальной документации](https://springdoc.org/#what-is-the-compatibility-matrix-of-springdoc-openapi-with-spring-boot).
 
 ## Структура проекта
@@ -31,6 +31,7 @@ Lombok, springdoc-openapi 3.2.1, PostgreSQL 16, Liquibase и Docker Compose.
 
 В каждом сервисе контроллер принимает HTTP-запросы, сервис выполняет логику,
 репозиторий хранит объекты в памяти, маппер преобразует Entity и DTO.
+Мапперы описаны интерфейсами MapStruct, реализации создаются при компиляции.
 DTO объявлены через `record`. Настройки OpenAPI находятся в `config/OpenApiConfig`.
 
 ## Подготовка
@@ -249,7 +250,7 @@ pm.collectionVariables.set("dishId", pm.response.json().id);
 блюд для проверки не должны быть пустыми. Для целочисленных полей дробные числа
 отклоняются, статусы передаются по имени.
 
-- `201` — запись создана; `Location` содержит её адрес.
+- `201` — запись создана, в ответе возвращается DTO.
 - `204` — запись удалена.
 - `400` — некорректные данные, параметры или отказ кухни при создании заказа.
 - `404` — запрошенная запись отсутствует.

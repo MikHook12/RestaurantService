@@ -1,39 +1,29 @@
 package ru.liga.restaurant.kitchen.mapper;
 
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 import ru.liga.restaurant.kitchen.dto.request.DishRequestDto;
 import ru.liga.restaurant.kitchen.dto.request.DishUpdateRequestDto;
 import ru.liga.restaurant.kitchen.dto.response.DishResponseDto;
 import ru.liga.restaurant.kitchen.entity.Dish;
 
-@Component
-public class DishMapper {
-    public Dish toEntity(DishRequestDto dto) {
-        return new Dish(
-                null,
-                dto.balance(),
-                dto.shortName(),
-                dto.dishComposition(),
-                dto.cookingTime());
-    }
+/**
+ * Преобразование блюда в DTO и обратно.
+ */
+@Mapper(componentModel = "spring")
+public interface DishMapper {
 
+    @Mapping(target = "id", ignore = true)
+    Dish toEntity(DishRequestDto dto);
 
-    public DishResponseDto toDto(Dish dish) {
-        return new DishResponseDto(
-                dish.getId(),
-                dish.getBalance(),
-                dish.getShortName(),
-                dish.getDishComposition(),
-                dish.getCookingTime());
+    DishResponseDto toDto(Dish dish);
 
-
-    }
-
-    public void updateEntity(Dish dish, DishUpdateRequestDto request){
-        dish.setDishComposition(request.dishComposition());
-        dish.setCookingTime(request.cookingTime());
-
-    }
-
-
+    /**
+     * Обновляет только состав и время приготовления. ID, название и остаток сохраняются.
+     */
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "balance", ignore = true)
+    @Mapping(target = "shortName", ignore = true)
+    void updateEntity(@MappingTarget Dish dish, DishUpdateRequestDto request);
 }

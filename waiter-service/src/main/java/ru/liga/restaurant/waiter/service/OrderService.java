@@ -9,22 +9,27 @@ import ru.liga.restaurant.waiter.dto.response.KitchenCheckResponseDto;
 import ru.liga.restaurant.waiter.dto.response.OrderStatusResponseDto;
 import ru.liga.restaurant.waiter.dto.response.PageResponseDto;
 import ru.liga.restaurant.waiter.dto.response.WaiterOrderResponseDto;
-import ru.liga.restaurant.waiter.entity.OrderPosition;
 import ru.liga.restaurant.waiter.entity.Menu;
+import ru.liga.restaurant.waiter.entity.OrderPosition;
 import ru.liga.restaurant.waiter.entity.OrderStatus;
 import ru.liga.restaurant.waiter.entity.WaiterOrder;
 import ru.liga.restaurant.waiter.exception.MenuNotFoundException;
 import ru.liga.restaurant.waiter.exception.OrderNotFoundException;
-import ru.liga.restaurant.waiter.repository.MenuRepository;
 import ru.liga.restaurant.waiter.mapper.OrderPositionMapper;
 import ru.liga.restaurant.waiter.mapper.WaiterOrderMapper;
+import ru.liga.restaurant.waiter.repository.MenuRepository;
 import ru.liga.restaurant.waiter.repository.OrderPositionRepository;
 import ru.liga.restaurant.waiter.repository.WaiterOrderRepository;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+/**
+ * Работа с заказами и проверка возможности их приготовления.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -38,22 +43,22 @@ public class OrderService {
     private final MenuRepository menuRepository;
     private final KitchenClient kitchenClient;
 
-    public PageResponseDto<WaiterOrderResponseDto> findAll(int page, int size) {
-        return toPage(waiterOrderRepository.findAll(), page, size);
+    public PageResponseDto<WaiterOrderResponseDto> getAll(int page, int size) {
+        validatePage(page, size);
+        return toPage(waiterOrderRepository.findAll(page, size),
+                waiterOrderRepository.count(), page, size);
     }
 
-    public WaiterOrderResponseDto findById(Long id) {
+    public WaiterOrderResponseDto getById(Long id) {
         log.debug("Ищем заказ с id = {}", id);
         return waiterOrderRepository.findById(id)
                 .map(order -> waiterOrderMapper.toDto(
                         order,
                         orderPositionRepository.findByOrderId(order.getId())))
                 .orElseThrow(() -> new OrderNotFoundException(id));
-
-
     }
 
-    public OrderStatusResponseDto findOrderStatus(Long id) {
+    public OrderStatusResponseDto getOrderStatus(Long id) {
         return waiterOrderMapper.toStatusDto(getOrder(id));
     }
 
@@ -71,33 +76,37 @@ public class OrderService {
                 .orElseThrow(() -> new OrderNotFoundException(id));
     }
 
-    public PageResponseDto<WaiterOrderResponseDto> findWithStatus(
+    public PageResponseDto<WaiterOrderResponseDto> getByStatus(
             OrderStatus status, int page, int size) {
-
-        List<WaiterOrder> orders = waiterOrderRepository.findAll().stream()
-                .filter(order -> order.getStatus() == status)
-                .toList();
-        return toPage(orders, page, size);
+        validatePage(page, size);
+        return toPage(waiterOrderRepository.findByStatus(status, page, size),
+                waiterOrderRepository.countByStatus(status), page, size);
     }
 
-    private PageResponseDto<WaiterOrderResponseDto> toPage(List<WaiterOrder> orders, int page, int size) {
+    private void validatePage(int page, int size) {
         if (page < 0 || size <= 0) {
             throw new IllegalArgumentException(
                     "Номер страницы не может быть отрицательным, " +
                     "а размер страницы должен быть больше нуля"
             );
         }
+    }
 
-        int totalElements = orders.size();
+    private PageResponseDto<WaiterOrderResponseDto> toPage(
+            List<WaiterOrder> orders, long totalElements, int page, int size) {
         int totalPages = (int) Math.ceil((double) totalElements / size);
-        long offset = (long) page * size;
-
+        List<Long> orderIds = orders.stream()
+                .map(WaiterOrder::getId)
+                .toList();
+        Map<Long, List<OrderPosition>> positionsByOrderId = new HashMap<>();
+        for (OrderPosition position : orderPositionRepository.findByOrderIdIn(orderIds)) {
+            positionsByOrderId.computeIfAbsent(position.getOrderId(), id -> new ArrayList<>())
+                    .add(position);
+        }
         List<WaiterOrderResponseDto> content = orders.stream()
-                .skip(offset)
-                .limit(size)
                 .map(order -> waiterOrderMapper.toDto(
                         order,
-                        orderPositionRepository.findByOrderId(order.getId())
+                        positionsByOrderId.getOrDefault(order.getId(), List.of())
                 ))
                 .toList();
 
@@ -110,13 +119,26 @@ public class OrderService {
         );
     }
 
+    /**
+     * Проверяет заказ на кухне и сохраняет его вместе с позициями.
+     */
     public WaiterOrderResponseDto create(WaiterOrderRequestDto request) {
         log.info("Начато создание заказа, waiterId = {}", request.waiterId());
+        List<Long> menuIds = request.positions().stream()
+                .map(OrderPositionRequestDto::menuPositionId)
+                .distinct()
+                .toList();
+        Map<Long, Menu> menusById = new HashMap<>();
+        for (Menu menu : menuRepository.findAllById(menuIds)) {
+            menusById.put(menu.getId(), menu);
+        }
 
         List<DishCheckRequestDto> kitchenPositions = new ArrayList<>();
         for (OrderPositionRequestDto position : request.positions()) {
-            Menu menu = menuRepository.findById(position.menuPositionId())
-                    .orElseThrow(() -> new MenuNotFoundException(position.menuPositionId()));
+            Menu menu = menusById.get(position.menuPositionId());
+            if (menu == null) {
+                throw new MenuNotFoundException(position.menuPositionId());
+            }
             kitchenPositions.add(new DishCheckRequestDto(menu.getDishName(), position.dishNum()));
         }
 
@@ -133,11 +155,10 @@ public class OrderService {
         order.setStatus(OrderStatus.NEW);
         order.setCreateDttm(OffsetDateTime.now());
         WaiterOrder savedOrder = waiterOrderRepository.save(order);
-        List<OrderPosition> savedPositions = new ArrayList<>();
-        for (OrderPositionRequestDto position : request.positions()) {
-            OrderPosition orderPosition = orderPositionMapper.toEntity(position, savedOrder.getId());
-            savedPositions.add(orderPositionRepository.save(orderPosition));
-        }
+        List<OrderPosition> positions = request.positions().stream()
+                .map(position -> orderPositionMapper.toEntity(position, savedOrder.getId()))
+                .toList();
+        List<OrderPosition> savedPositions = orderPositionRepository.saveAll(positions);
 
         log.info("Заказ создан: orderId={}, waiterId={}", savedOrder.getId(), savedOrder.getWaiterId());
         return waiterOrderMapper.toDto(savedOrder, savedPositions);

@@ -6,6 +6,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import ru.liga.restaurant.waiter.dto.request.KitchenCheckRequestDto;
 import ru.liga.restaurant.waiter.dto.response.KitchenCheckResponseDto;
 
+/**
+ * Отправка запросов в сервис кухни через Feign.
+ */
 @FeignClient(name = "kitchen-service", url = "${kitchen-service.url}")
 public interface KitchenClient {
 

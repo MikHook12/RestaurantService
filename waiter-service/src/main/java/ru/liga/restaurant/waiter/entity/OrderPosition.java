@@ -5,6 +5,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Позиция заказа с количеством порций и ссылкой на меню.
+ */
 @Setter
 @Getter
 @NoArgsConstructor
