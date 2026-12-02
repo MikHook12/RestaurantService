@@ -7,6 +7,9 @@ import jakarta.validation.constraints.Positive;
 
 /**
  * Состав и время приготовления для обновления блюда.
+ *
+ * @param cookingTime время приготовления в минутах
+ * @param dishComposition состав блюда
  */
 public record DishUpdateRequestDto(
         @NotBlank(message = "Состав блюда не должен быть пустым")

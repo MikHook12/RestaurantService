@@ -13,12 +13,17 @@ import java.util.function.Predicate;
 
 /**
  * Общее хранилище сущностей в памяти приложения.
+ *
+ * @param <T> тип данных страницы
  */
 public abstract class InMemoryRepository<T extends HasId> {
 
     private final Map<Long, T> storage = new ConcurrentHashMap<>();
     private final AtomicLong idGenerator = new AtomicLong();
 
+    /**
+     * Возвращает найденные записи по возрастанию ID.
+     */
     protected List<T> findAll(Predicate<T> filter) {
         return storage.values().stream()
                 .filter(filter)
@@ -46,16 +51,25 @@ public abstract class InMemoryRepository<T extends HasId> {
                 .toList();
     }
 
+    /**
+     * Возвращает количество записей.
+     */
     public long count() {
         return storage.size();
     }
 
+    /**
+     * Возвращает количество записей.
+     */
     protected long count(Predicate<T> filter) {
         return storage.values().stream()
                 .filter(filter)
                 .count();
     }
 
+    /**
+     * Ищет запись по идентификатору.
+     */
     public Optional<T> findById(Long id) {
         return Optional.ofNullable(storage.get(id));
     }
@@ -71,12 +85,18 @@ public abstract class InMemoryRepository<T extends HasId> {
                 .toList();
     }
 
+    /**
+     * Сохраняет переданный список записей.
+     */
     public List<T> saveAll(List<T> entities) {
         return entities.stream()
                 .map(this::save)
                 .toList();
     }
 
+    /**
+     * Сохраняет запись и назначает ID, если его ещё нет.
+     */
     public T save(T entity) {
         if (entity.getId() == null) {
             entity.setId(idGenerator.incrementAndGet());
@@ -85,14 +105,23 @@ public abstract class InMemoryRepository<T extends HasId> {
         return entity;
     }
 
+    /**
+     * Проверяет, есть ли запись, подходящая под условие.
+     */
     protected boolean exists(Predicate<T> filter) {
         return storage.values().stream().anyMatch(filter);
     }
 
+    /**
+     * Проверяет наличие записи по идентификатору.
+     */
     public boolean existsById(Long id) {
         return storage.containsKey(id);
     }
 
+    /**
+     * Удаляет запись по идентификатору и сообщает, была ли она найдена.
+     */
     public boolean deleteById(Long id) {
         return storage.remove(id) != null;
     }

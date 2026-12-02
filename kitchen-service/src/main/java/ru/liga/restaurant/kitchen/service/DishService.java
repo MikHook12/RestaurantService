@@ -28,16 +28,25 @@ public class DishService {
     private final DishMapper mapper;
     private final DishRepository repository;
 
+    /**
+     * Создаёт блюдо.
+     */
     public DishResponseDto createDish(DishRequestDto request) {
         Dish dish = repository.save(mapper.toEntity(request));
         log.info("Блюдо создано: dishId={}, shortName={}", dish.getId(), dish.getShortName());
         return mapper.toDto(dish);
     }
 
+    /**
+     * Возвращает информацию о блюде.
+     */
     public DishResponseDto getDishInfo(Long id) {
         return mapper.toDto(getDish(id));
     }
 
+    /**
+     * Обновляет данные блюда.
+     */
     public DishResponseDto updateDishInfo(Long id, DishUpdateRequestDto request) {
         Dish dish = getDish(id);
         mapper.updateEntity(dish, request);
@@ -47,6 +56,9 @@ public class DishService {
         return mapper.toDto(savedDish);
     }
 
+    /**
+     * Удаляет блюдо по ID.
+     */
     public void delete(Long id) {
         getDish(id);
         repository.deleteById(id);

@@ -28,18 +28,27 @@ public class MenuService {
     private final MenuRepository repository;
     private final OrderPositionRepository orderPositionRepository;
 
+    /**
+     * Возвращает позицию меню по ID.
+     */
     public MenuResponseDto getById(Long id) {
         return repository.findById(id)
                 .map(mapper::toDto)
                 .orElseThrow(() -> new MenuNotFoundException(id));
     }
 
+    /**
+     * Создаёт позицию меню.
+     */
     public MenuResponseDto create(MenuRequestDto requestDto) {
         Menu menu = repository.save(mapper.toEntity(requestDto));
         log.info("Позиция меня создана: menuId = {}, dishName = {}", menu.getId(), menu.getDishName());
         return mapper.toDto(menu);
     }
 
+    /**
+     * Обновляет позицию меню.
+     */
     public MenuResponseDto update(Long id, MenuRequestDto requestDto) {
         Menu menu = repository.findById(id)
                 .orElseThrow(() -> new MenuNotFoundException(id));
@@ -65,11 +74,14 @@ public class MenuService {
         log.info("Позиция меня с id = {} удалена", id);
     }
 
+    /**
+     * Возвращает страницу меню.
+     */
     public PageResponseDto<MenuResponseDto> getAll(int page, int size) {
         if (page < 0 || size <= 0) {
             throw new IllegalArgumentException(
-                    "Номер страницы не может быть отрицательным, " +
-                    "а размер страницы должен быть больше нуля"
+                    "Номер страницы не может быть отрицательным, "
+                    + "а размер страницы должен быть больше нуля"
             );
         }
 

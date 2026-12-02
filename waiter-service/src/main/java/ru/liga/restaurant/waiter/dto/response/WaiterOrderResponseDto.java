@@ -7,6 +7,13 @@ import java.util.List;
 
 /**
  * Заказ и его позиции в ответе.
+ *
+ * @param createDttm время создания заказа
+ * @param id идентификатор записи
+ * @param positions позиции заказа
+ * @param status статус
+ * @param tableNo номер стола
+ * @param waiterId идентификатор официанта
  */
 public record WaiterOrderResponseDto(
         Long id,

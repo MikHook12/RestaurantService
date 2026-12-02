@@ -4,7 +4,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.liga.restaurant.waiter.client.KitchenClient;
-import ru.liga.restaurant.waiter.dto.request.*;
+import ru.liga.restaurant.waiter.dto.request.DishCheckRequestDto;
+import ru.liga.restaurant.waiter.dto.request.KitchenCheckRequestDto;
+import ru.liga.restaurant.waiter.dto.request.OrderPositionRequestDto;
+import ru.liga.restaurant.waiter.dto.request.UpdateOrderStatusRequestDto;
+import ru.liga.restaurant.waiter.dto.request.WaiterOrderRequestDto;
 import ru.liga.restaurant.waiter.dto.response.KitchenCheckResponseDto;
 import ru.liga.restaurant.waiter.dto.response.OrderStatusResponseDto;
 import ru.liga.restaurant.waiter.dto.response.PageResponseDto;
@@ -43,12 +47,18 @@ public class OrderService {
     private final MenuRepository menuRepository;
     private final KitchenClient kitchenClient;
 
+    /**
+     * Возвращает страницу заказов.
+     */
     public PageResponseDto<WaiterOrderResponseDto> getAll(int page, int size) {
         validatePage(page, size);
         return toPage(waiterOrderRepository.findAll(page, size),
                 waiterOrderRepository.count(), page, size);
     }
 
+    /**
+     * Возвращает заказ по ID.
+     */
     public WaiterOrderResponseDto getById(Long id) {
         log.debug("Ищем заказ с id = {}", id);
         return waiterOrderRepository.findById(id)
@@ -58,10 +68,16 @@ public class OrderService {
                 .orElseThrow(() -> new OrderNotFoundException(id));
     }
 
+    /**
+     * Возвращает текущий статус заказа.
+     */
     public OrderStatusResponseDto getOrderStatus(Long id) {
         return waiterOrderMapper.toStatusDto(getOrder(id));
     }
 
+    /**
+     * Устанавливает новый статус заказа.
+     */
     public OrderStatusResponseDto updateOrderStatus(Long id, UpdateOrderStatusRequestDto statusUpdate) {
         WaiterOrder order = getOrder(id);
         OrderStatus oldStatus = order.getStatus();
@@ -76,6 +92,9 @@ public class OrderService {
                 .orElseThrow(() -> new OrderNotFoundException(id));
     }
 
+    /**
+     * Возвращает страницу заказов с указанным статусом.
+     */
     public PageResponseDto<WaiterOrderResponseDto> getByStatus(
             OrderStatus status, int page, int size) {
         validatePage(page, size);
@@ -86,8 +105,8 @@ public class OrderService {
     private void validatePage(int page, int size) {
         if (page < 0 || size <= 0) {
             throw new IllegalArgumentException(
-                    "Номер страницы не может быть отрицательным, " +
-                    "а размер страницы должен быть больше нуля"
+                    "Номер страницы не может быть отрицательным, "
+                    + "а размер страницы должен быть больше нуля"
             );
         }
     }

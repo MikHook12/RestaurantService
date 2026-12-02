@@ -9,6 +9,8 @@ import java.util.List;
 
 /**
  * Список блюд и количества порций для проверки заказа.
+ *
+ * @param positions позиции заказа
  */
 public record KitchenCheckRequestDto(
         @NotEmpty(message = "Заказ должен содержать хотя бы одну позицию")

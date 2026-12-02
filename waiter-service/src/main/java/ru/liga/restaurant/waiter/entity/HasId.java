@@ -5,7 +5,13 @@ package ru.liga.restaurant.waiter.entity;
  */
 public interface HasId {
 
+    /**
+     * Возвращает идентификатор объекта.
+     */
     Long getId();
 
+    /**
+     * Устанавливает идентификатор объекта.
+     */
     void setId(Long id);
 }

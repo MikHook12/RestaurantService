@@ -18,20 +18,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/**
+ * Интеграционный тест API меню.
+ */
 @SpringBootTest
 @Testcontainers
 @AutoConfigureMockMvc
 class MenuControllerIntegrationTest {
 
-    @Container
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16");
+    private static final int MENU_COST = 250;
 
-    @DynamicPropertySource
-    static void databaseProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-    }
+    @Container
+    private static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16");
 
     @Autowired
     private MockMvc mockMvc;
@@ -39,6 +37,21 @@ class MenuControllerIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    /**
+     * Передаёт Spring настройки тестовой базы данных.
+     *
+     * @param registry настройки тестового окружения
+     */
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", postgres::getJdbcUrl);
+        registry.add("spring.datasource.username", postgres::getUsername);
+        registry.add("spring.datasource.password", postgres::getPassword);
+    }
+
+    /**
+     * Проверяет создание позиции меню и получение по ID.
+     */
     @Test
     void shouldCreateMenuAndReturnItById() throws Exception {
         String request = """
@@ -53,7 +66,7 @@ class MenuControllerIntegrationTest {
                         .content(request))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.dishName").value("Борщ"))
-                .andExpect(jsonPath("$.cost").value(250))
+                .andExpect(jsonPath("$.cost").value(MENU_COST))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -64,6 +77,6 @@ class MenuControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.dishName").value("Борщ"))
-                .andExpect(jsonPath("$.cost").value(250));
+                .andExpect(jsonPath("$.cost").value(MENU_COST));
     }
 }

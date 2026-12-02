@@ -11,6 +11,10 @@ import java.util.List;
 
 /**
  * Данные для создания заказа с его позициями.
+ *
+ * @param positions позиции заказа
+ * @param tableNo номер стола
+ * @param waiterId идентификатор официанта
  */
 public record WaiterOrderRequestDto(
         @NotNull(message = "Укажите идентификатор официанта")

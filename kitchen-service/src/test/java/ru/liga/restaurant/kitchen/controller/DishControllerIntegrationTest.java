@@ -18,20 +18,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/**
+ * Интеграционный тест API блюд.
+ */
 @SpringBootTest
 @Testcontainers
 @AutoConfigureMockMvc
 class DishControllerIntegrationTest {
 
-    @Container
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16");
+    private static final int DISH_BALANCE = 5;
+    private static final int COOKING_TIME = 20;
 
-    @DynamicPropertySource
-    static void databaseProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-    }
+    @Container
+    private static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16");
 
     @Autowired
     private MockMvc mockMvc;
@@ -39,6 +38,21 @@ class DishControllerIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    /**
+     * Передаёт Spring настройки тестовой базы данных.
+     *
+     * @param registry настройки тестового окружения
+     */
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", postgres::getJdbcUrl);
+        registry.add("spring.datasource.username", postgres::getUsername);
+        registry.add("spring.datasource.password", postgres::getPassword);
+    }
+
+    /**
+     * Проверяет создание блюда и получение по ID.
+     */
     @Test
     void shouldCreateDishAndReturnItById() throws Exception {
         String request = """
@@ -54,10 +68,10 @@ class DishControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.balance").value(5))
+                .andExpect(jsonPath("$.balance").value(DISH_BALANCE))
                 .andExpect(jsonPath("$.shortName").value("Борщ"))
                 .andExpect(jsonPath("$.dishComposition").value("Свёкла, капуста"))
-                .andExpect(jsonPath("$.cookingTime").value(20))
+                .andExpect(jsonPath("$.cookingTime").value(COOKING_TIME))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -67,9 +81,9 @@ class DishControllerIntegrationTest {
         mockMvc.perform(get("/api/v1/dishes/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
-                .andExpect(jsonPath("$.balance").value(5))
+                .andExpect(jsonPath("$.balance").value(DISH_BALANCE))
                 .andExpect(jsonPath("$.shortName").value("Борщ"))
                 .andExpect(jsonPath("$.dishComposition").value("Свёкла, капуста"))
-                .andExpect(jsonPath("$.cookingTime").value(20));
+                .andExpect(jsonPath("$.cookingTime").value(COOKING_TIME));
     }
 }

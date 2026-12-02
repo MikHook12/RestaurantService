@@ -9,6 +9,9 @@ import java.math.BigDecimal;
 
 /**
  * Данные для создания или изменения позиции меню.
+ *
+ * @param cost цена блюда
+ * @param dishName название блюда
  */
 public record MenuRequestDto(
         @NotBlank(message = "Название блюда не должно быть пустым")

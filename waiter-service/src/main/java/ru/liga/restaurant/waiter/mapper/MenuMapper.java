@@ -13,9 +13,15 @@ import ru.liga.restaurant.waiter.entity.Menu;
 @Mapper(componentModel = "spring")
 public interface MenuMapper {
 
+    /**
+     * Создаёт сущность из данных запроса.
+     */
     @Mapping(target = "id", ignore = true)
     Menu toEntity(MenuRequestDto dto);
 
+    /**
+     * Преобразует сущность в DTO для ответа.
+     */
     MenuResponseDto toDto(Menu menu);
 
     /**

@@ -24,9 +24,15 @@ public interface WaiterOrderMapper {
     @Mapping(target = "createDttm", ignore = true)
     WaiterOrder toEntity(WaiterOrderRequestDto dto);
 
+    /**
+     * Преобразует сущность в DTO для ответа.
+     */
     @Mapping(target = "positions", source = "positions")
     WaiterOrderResponseDto toDto(WaiterOrder order, List<OrderPosition> positions);
 
+    /**
+     * Преобразует идентификатор и статус заказа в DTO.
+     */
     @Mapping(target = "orderId", source = "id")
     OrderStatusResponseDto toStatusDto(WaiterOrder order);
 }

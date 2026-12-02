@@ -5,7 +5,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 import ru.liga.restaurant.waiter.dto.request.UpdateOrderStatusRequestDto;
 import ru.liga.restaurant.waiter.dto.request.WaiterOrderRequestDto;
 import ru.liga.restaurant.waiter.dto.response.OrderStatusResponseDto;
@@ -25,6 +33,9 @@ public class OrderRestController {
 
     private final OrderService service;
 
+    /**
+     * Возвращает страницу заказов.
+     */
     @Operation(summary = "Получить заказы с пагинацией")
     @GetMapping
     public PageResponseDto<WaiterOrderResponseDto> getAll(
@@ -36,18 +47,27 @@ public class OrderRestController {
                 : service.getByStatus(status, page, size);
     }
 
+    /**
+     * Возвращает заказ по ID.
+     */
     @Operation(summary = "Получить заказ")
     @GetMapping("/{id}")
     public WaiterOrderResponseDto getOrderById(@PathVariable Long id) {
         return service.getById(id);
     }
 
+    /**
+     * Возвращает текущий статус заказа.
+     */
     @Operation(summary = "Получить статус заказа")
     @GetMapping("/{id}/status")
     public OrderStatusResponseDto getOrderStatus(@PathVariable Long id) {
         return service.getOrderStatus(id);
     }
 
+    /**
+     * Создаёт заказ после проверки кухни.
+     */
     @Operation(summary = "Создать заказ")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -55,6 +75,9 @@ public class OrderRestController {
         return service.create(request);
     }
 
+    /**
+     * Устанавливает новый статус заказа.
+     */
     @Operation(summary = "Обновить статус заказа")
     @PutMapping("/{id}")
     public OrderStatusResponseDto updateOrderStatus(

@@ -11,7 +11,8 @@ import org.springframework.context.annotation.Configuration;
 @OpenAPIDefinition(info = @Info(
         title = "Restaurant — сервис кухни",
         version = "1.0",
-        description = "Информация о блюдах и проверка возможности приготовления заказа. Проверка не уменьшает остатки. Данные хранятся в памяти."
+        description = "Информация о блюдах и проверка возможности приготовления заказа. "
+                + "Проверка не уменьшает остатки. Данные хранятся в памяти."
 ))
 public class OpenApiConfig {
 }

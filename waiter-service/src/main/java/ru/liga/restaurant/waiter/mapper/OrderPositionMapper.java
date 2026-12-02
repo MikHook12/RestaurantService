@@ -19,5 +19,8 @@ public interface OrderPositionMapper {
     @Mapping(target = "orderId", source = "orderId")
     OrderPosition toEntity(OrderPositionRequestDto dto, Long orderId);
 
+    /**
+     * Преобразует сущность в DTO для ответа.
+     */
     OrderPositionResponseDto toDto(OrderPosition position);
 }

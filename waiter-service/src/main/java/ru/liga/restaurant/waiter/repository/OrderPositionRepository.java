@@ -13,15 +13,24 @@ import java.util.Set;
 @Repository
 public class OrderPositionRepository extends InMemoryRepository<OrderPosition> {
 
+    /**
+     * Проверяет, используется ли позиция меню в заказах.
+     */
     public boolean existsByMenuPositionId(Long menuPositionId) {
         return exists(position -> menuPositionId.equals(position.getMenuPositionId()));
     }
 
+    /**
+     * Возвращает позиции для переданных идентификаторов заказов.
+     */
     public List<OrderPosition> findByOrderIdIn(List<Long> orderIds) {
         Set<Long> ids = new HashSet<>(orderIds);
         return findAll(position -> ids.contains(position.getOrderId()));
     }
 
+    /**
+     * Возвращает позиции одного заказа.
+     */
     public List<OrderPosition> findByOrderId(Long orderId) {
         return findAll(position -> orderId.equals(position.getOrderId()));
     }

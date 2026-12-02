@@ -5,7 +5,16 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 import ru.liga.restaurant.waiter.dto.request.MenuRequestDto;
 import ru.liga.restaurant.waiter.dto.response.MenuResponseDto;
 import ru.liga.restaurant.waiter.dto.response.PageResponseDto;
@@ -22,12 +31,18 @@ public class MenuRestController {
 
     private final MenuService service;
 
+    /**
+     * Возвращает позицию меню по ID.
+     */
     @Operation(summary = "Получить позицию меню")
     @GetMapping("/{id}")
     public MenuResponseDto getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
+    /**
+     * Создаёт позицию меню.
+     */
     @Operation(summary = "Создать позицию меню")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -35,12 +50,18 @@ public class MenuRestController {
         return service.create(request);
     }
 
+    /**
+     * Обновляет позицию меню.
+     */
     @Operation(summary = "Изменить позицию меню")
     @PutMapping("/{id}")
     public MenuResponseDto update(@PathVariable Long id, @RequestBody @Valid MenuRequestDto request) {
         return service.update(id, request);
     }
 
+    /**
+     * Удаляет блюдо по ID.
+     */
     @Operation(summary = "Удалить позицию меню")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -48,6 +69,9 @@ public class MenuRestController {
         service.delete(id);
     }
 
+    /**
+     * Возвращает страницу меню.
+     */
     @Operation(summary = "Получить меню с пагинацией")
     @GetMapping
     public PageResponseDto<MenuResponseDto> get(
