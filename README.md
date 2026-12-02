@@ -1,4 +1,4 @@
-# Restaurant — ДЗ №4. Web
+# Restaurant — ДЗ №4 и №5
 
 Учебный проект стажировки «Лига цифровой экономики». Два Spring Boot сервиса:
 официант управляет меню и заказами, кухня хранит информацию о блюдах и проверяет
@@ -16,9 +16,14 @@
 - Bean Validation и понятные ответы об ошибках.
 - Swagger UI и описание API, параметров, DTO и кодов ответов.
 - Postman-коллекция с примерами запросов и сохранением ID.
+- Логирование основных бизнес-событий.
+- Unit-тесты сервисов и интеграционные тесты API с Testcontainers.
+- Отчёты JaCoCo и проверка оформления кода через Checkstyle.
+- Метрики Prometheus и счётчик успешно созданных заказов.
 
 Технологии: Java 21, Spring Boot 4.1.2, Spring Cloud OpenFeign, Maven,
-Lombok, MapStruct 1.6.3, springdoc-openapi 3.2.1, PostgreSQL 16, Liquibase и Docker Compose.
+Lombok, MapStruct 1.6.3, springdoc-openapi 3.2.1, PostgreSQL 16, Liquibase,
+JUnit 5, Mockito, Testcontainers, JaCoCo, Checkstyle, Actuator и Micrometer.
 Версии Spring Cloud, springdoc и MapStruct управляются в модуле `bom`.
 Совместимость springdoc с Spring Boot указана в [официальной документации](https://springdoc.org/#what-is-the-compatibility-matrix-of-springdoc-openapi-with-spring-boot).
 
@@ -28,6 +33,8 @@ Lombok, MapStruct 1.6.3, springdoc-openapi 3.2.1, PostgreSQL 16, Liquibase и Do
 - `waiter-service` — меню и заказы; Feign-клиент находится в пакете `client`.
 - `kitchen-service` — блюда и проверка остатков.
 - `postman/Restaurant.postman_collection.json` — коллекция для проверки API.
+- `checkstyle/` — правила оформления кода и исключения.
+- `src/test/java` в каждом сервисе — unit- и интеграционные тесты.
 
 В каждом сервисе контроллер принимает HTTP-запросы, сервис выполняет логику,
 репозиторий хранит объекты в памяти, маппер преобразует Entity и DTO.
@@ -62,7 +69,10 @@ KITCHEN_DB_PASSWORD=your_kitchen_password
 mvn clean install
 ```
 
-Существующие тесты используют H2 в памяти, поэтому PostgreSQL для сборки не нужен.
+Перед сборкой запусти Docker Desktop: интеграционные тесты используют Testcontainers
+и самостоятельно поднимают временные контейнеры PostgreSQL 16.
+Рабочие базы и тома Docker Compose для этих тестов не используются.
+Unit-тесты сервисов работают без Docker.
 `install` устанавливает родительский POM и BOM в локальный Maven-репозиторий,
 чтобы затем можно было отдельно запускать Maven-плагин кухни.
 
@@ -263,7 +273,117 @@ pm.collectionVariables.set("dishId", pm.response.json().id);
 {"status": 400, "message": "Название блюда не должно быть пустым"}
 ```
 
-## Логи и остановка
+## Тесты и покрытие
+
+Для запуска всех тестов и формирования отчётов нужен JDK 21 и запущенный Docker Desktop:
+
+```bash
+mvn clean verify
+```
+
+Эта команда проверяет Checkstyle, запускает тесты и формирует отчёты JaCoCo.
+Настройки рабочих баз из `.env` для тестов не нужны: Testcontainers создаёт
+отдельные временные PostgreSQL-контейнеры и передаёт параметры подключения Spring.
+
+Unit-тесты используют JUnit 5 и Mockito. Они проверяют `MenuService`, `OrderService`
+и `DishService`: создание, получение, изменение и удаление данных, пагинацию,
+фильтрацию, проверку кухни и обработку ошибок. Также проверяется, что счётчик заказов
+увеличивается при успешном создании и не меняется при отказе.
+
+Только unit-тесты сервисов можно запустить без Docker:
+
+```bash
+mvn test -Dtest=MenuServiceTest,OrderServiceTest,DishServiceTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+Интеграционные тесты `MenuControllerIntegrationTest` и `DishControllerIntegrationTest`
+используют `@SpringBootTest`, MockMvc и Testcontainers. Проверяются создание
+и получение записей, ошибки валидации, отсутствие позиции меню и запрет дробного
+остатка блюда. Классы `ApplicationTests` проверяют загрузку Spring-контекста.
+Бизнес-репозитории по-прежнему работают в памяти: PostgreSQL нужен для окружения
+приложения, а не для сохранения меню, блюд и заказов в этих тестах.
+
+Отчёты JaCoCo после `verify`:
+
+- `waiter-service/target/site/jacoco/index.html`.
+- `kitchen-service/target/site/jacoco/index.html`.
+
+На последней проверке прошли все 55 тестов. Суммарное покрытие строк двух модулей —
+61,9%: `waiter-service` — 55,9%, `kitchen-service` — 78,6%.
+Сервисный слой обоих модулей покрыт на 100% по строкам.
+Эти значения относятся к текущему набору тестов и могут измениться при доработке кода.
+Автоматический порог покрытия в Maven не настроен.
+
+## Checkstyle
+
+Правила находятся в `checkstyle/checkstyle.xml`. Проверка выполняется на фазе
+`validate`, поэтому запускается и при обычной Maven-сборке. Основной код и тесты
+проверяются одинаково; нарушения уровня `warning` и выше останавливают сборку.
+
+Отдельный запуск:
+
+```bash
+mvn checkstyle:check
+```
+
+В `checkstyle/suppressions.xml` отключена только проверка
+`HideUtilityClassConstructor` для двух классов запуска Spring Boot.
+На последней проверке нарушений Checkstyle нет.
+
+## Actuator и Prometheus
+
+У обоих сервисов открыты эндпоинты состояния и метрик:
+
+| Сервис | Состояние | Метрики |
+| --- | --- | --- |
+| Официанты | `http://localhost:18080/actuator/health` | `http://localhost:18080/actuator/prometheus` |
+| Кухня | `http://localhost:28080/actuator/health` | `http://localhost:28080/actuator/prometheus` |
+
+Пример проверки:
+
+```bash
+curl http://localhost:18080/actuator/prometheus
+curl http://localhost:28080/actuator/prometheus
+```
+
+Ответ содержит текст в формате Prometheus: метрики памяти JVM, потоков,
+времени работы приложения и другие показатели. Для получения этого ответа
+отдельный сервер Prometheus запускать не требуется.
+
+В сервисе официантов добавлена бизнес-метрика:
+
+```text
+restaurant_orders_successful_total
+```
+
+Она увеличивается на 1 после сохранения заказа и всех его позиций.
+Количество блюд и порций не влияет на прибавку. Отказ кухни, отсутствие меню
+или ошибка до сохранения не увеличивают счётчик.
+
+Для проверки создай блюдо и меню, затем успешно создай заказ через Postman
+или Swagger. После ответа `201` обнови `/actuator/prometheus` сервиса официантов
+и найди имя метрики. Например:
+
+```text
+restaurant_orders_successful_total 1.0
+```
+
+До первого успешного заказа метрика может отсутствовать.
+После перезапуска сервиса счётчик сбрасывается, удаление записей его не уменьшает.
+
+## Логирование
+
+- `INFO` — создание, изменение и удаление записей, создание заказа и смена его статуса.
+- `WARN` — отказ кухни, отсутствие блюда, недостаток порций и попытка удалить используемое меню.
+- `ERROR` — ошибка обращения к кухне через Feign.
+- `DEBUG` — диагностические сообщения, поиск заказа и результат проверки кухни.
+
+Общий уровень — `INFO`, для пакетов приложения включён `DEBUG`.
+Настройки находятся в `application.yml` каждого сервиса.
+Логи записываются в консоль и файл. Размер файла ограничен 5 МБ,
+история хранится 7 дней, общий объём ограничен 50 МБ.
+
+## Просмотр логов и остановка
 
 ```bash
 docker compose logs -f waiter-service kitchen-service

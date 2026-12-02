@@ -9,10 +9,12 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -26,6 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class DishControllerIntegrationTest {
 
+    private static final String MESSAGE_PATH = "$.message";
+    private static final String DISH_PATH = "/api/v1/dishes";
     private static final int DISH_BALANCE = 5;
     private static final int COOKING_TIME = 20;
 
@@ -64,7 +68,7 @@ class DishControllerIntegrationTest {
                 }
                 """;
 
-        String response = mockMvc.perform(post("/api/v1/dishes")
+        String response = mockMvc.perform(post(DISH_PATH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isCreated())
@@ -85,5 +89,46 @@ class DishControllerIntegrationTest {
                 .andExpect(jsonPath("$.shortName").value("Борщ"))
                 .andExpect(jsonPath("$.dishComposition").value("Свёкла, капуста"))
                 .andExpect(jsonPath("$.cookingTime").value(COOKING_TIME));
+    }
+
+    /**
+     * Проверяет, что дробный остаток не округляется до целого числа.
+     */
+    @Test
+    void shouldRejectFractionalBalance() throws Exception {
+        mockMvc.perform(post(DISH_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "balance": 1.5,
+                                    "shortName": "Суп",
+                                    "dishComposition": "Овощи",
+                                    "cookingTime": 20
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(HttpStatus.BAD_REQUEST.value()))
+                .andExpect(jsonPath(MESSAGE_PATH).value(containsString("должны быть целыми числами")));
+    }
+
+    /**
+     * Проверяет валидацию названия блюда и времени приготовления.
+     */
+    @Test
+    void shouldRejectBlankNameAndZeroCookingTime() throws Exception {
+        mockMvc.perform(post(DISH_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "balance": 5,
+                                    "shortName": "   ",
+                                    "dishComposition": "Овощи",
+                                    "cookingTime": 0
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(HttpStatus.BAD_REQUEST.value()))
+                .andExpect(jsonPath(MESSAGE_PATH).value(containsString("Название блюда не должно быть пустым")))
+                .andExpect(jsonPath(MESSAGE_PATH).value(containsString("Время приготовления должно быть больше нуля")));
     }
 }
