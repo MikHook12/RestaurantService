@@ -41,3 +41,9 @@ springdoc:
   paths-to-match: /api/**
   swagger-ui:
     path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
