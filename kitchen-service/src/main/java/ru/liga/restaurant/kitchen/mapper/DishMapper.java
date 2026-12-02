@@ -1,0 +1,29 @@
+package ru.liga.restaurant.kitchen.mapper;
+
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import ru.liga.restaurant.kitchen.dto.request.DishRequestDto;
+import ru.liga.restaurant.kitchen.dto.request.DishUpdateRequestDto;
+import ru.liga.restaurant.kitchen.dto.response.DishResponseDto;
+import ru.liga.restaurant.kitchen.entity.Dish;
+
+/**
+ * Преобразование блюда в DTO и обратно.
+ */
+@Mapper(componentModel = "spring")
+public interface DishMapper {
+
+    @Mapping(target = "id", ignore = true)
+    Dish toEntity(DishRequestDto dto);
+
+    DishResponseDto toDto(Dish dish);
+
+    /**
+     * Обновляет только состав и время приготовления. ID, название и остаток сохраняются.
+     */
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "balance", ignore = true)
+    @Mapping(target = "shortName", ignore = true)
+    void updateEntity(@MappingTarget Dish dish, DishUpdateRequestDto request);
+}

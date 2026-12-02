@@ -1,0 +1,54 @@
+package ru.liga.restaurant.kitchen.exception;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import ru.liga.restaurant.kitchen.dto.response.ErrorResponseDto;
+import tools.jackson.databind.exc.MismatchedInputException;
+
+import java.util.stream.Collectors;
+
+/**
+ * Обработка исключений и формирование ответов с ошибками.
+ */
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(DishNotFoundException.class)
+    public ResponseEntity<ErrorResponseDto> handleNotFound(DishNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponseDto(404, ex.getMessage()));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponseDto> handleValidation(MethodArgumentNotValidException ex) {
+        String message = ex.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .collect(Collectors.joining("; "));
+        return ResponseEntity.badRequest().body(new ErrorResponseDto(400, message));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponseDto> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        String message = "Некорректное тело запроса: проверьте формат JSON и типы полей";
+        if (ex.getCause() instanceof MismatchedInputException cause &&
+            (cause.getTargetType() == Long.class || cause.getTargetType() == Integer.class)) {
+            message = "Идентификаторы, остатки, количество и время приготовления должны быть целыми числами";
+        }
+        return ResponseEntity.badRequest().body(new ErrorResponseDto(400, message));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponseDto> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        String message = "Некорректный формат параметра '" + ex.getName() + "'";
+        return ResponseEntity.badRequest().body(new ErrorResponseDto(400, message));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponseDto> handleIllegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(new ErrorResponseDto(400, ex.getMessage()));
+    }
+}

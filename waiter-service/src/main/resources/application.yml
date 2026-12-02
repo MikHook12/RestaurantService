@@ -1,4 +1,17 @@
 spring:
+  cloud:
+    openfeign:
+      client:
+        config:
+          kitchen-service:
+            connectTimeout: 2000
+            readTimeout: 5000
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+    datatype:
+      enum:
+        fail-on-numbers-for-enums: true
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:15432/${WAITER_DB:waiter_db}}
     username: ${SPRING_DATASOURCE_USERNAME:${WAITER_DB_USER}}
@@ -19,3 +32,11 @@ logging:
       max-file-size: 5MB
       max-history: 7
       total-size-cap: 50MB
+
+kitchen-service:
+  url: ${KITCHEN_SERVICE_URL:http://localhost:28080}
+
+springdoc:
+  paths-to-match: /api/**
+  swagger-ui:
+    path: /swagger-ui.html

@@ -1,4 +1,7 @@
 spring:
+  jackson:
+    deserialization:
+      accept-float-as-int: false
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:25432/${KITCHEN_DB:kitchen_db}}
     username: ${SPRING_DATASOURCE_USERNAME:${KITCHEN_DB_USER}}
@@ -17,3 +20,8 @@ logging:
       max-file-size: 5MB
       max-history: 7
       total-size-cap: 50MB
+
+springdoc:
+  paths-to-match: /api/**
+  swagger-ui:
+    path: /swagger-ui.html
