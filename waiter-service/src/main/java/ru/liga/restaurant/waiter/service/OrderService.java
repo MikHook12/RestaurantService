@@ -1,5 +1,6 @@
 package ru.liga.restaurant.waiter.service;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -46,6 +47,7 @@ public class OrderService {
     private final WaiterOrderRepository waiterOrderRepository;
     private final MenuRepository menuRepository;
     private final KitchenClient kitchenClient;
+    private final MeterRegistry meterRegistry;
 
     /**
      * Возвращает страницу заказов.
@@ -159,6 +161,7 @@ public class OrderService {
                 throw new MenuNotFoundException(position.menuPositionId());
             }
             kitchenPositions.add(new DishCheckRequestDto(menu.getDishName(), position.dishNum()));
+
         }
 
         KitchenCheckRequestDto kitchenRequest = new KitchenCheckRequestDto(kitchenPositions);
@@ -178,6 +181,7 @@ public class OrderService {
                 .map(position -> orderPositionMapper.toEntity(position, savedOrder.getId()))
                 .toList();
         List<OrderPosition> savedPositions = orderPositionRepository.saveAll(positions);
+        meterRegistry.counter("restaurant.orders.successful").increment();
 
         log.info("Заказ создан: orderId={}, waiterId={}", savedOrder.getId(), savedOrder.getWaiterId());
         return waiterOrderMapper.toDto(savedOrder, savedPositions);

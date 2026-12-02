@@ -42,7 +42,7 @@ public class MenuService {
      */
     public MenuResponseDto create(MenuRequestDto requestDto) {
         Menu menu = repository.save(mapper.toEntity(requestDto));
-        log.info("Позиция меня создана: menuId = {}, dishName = {}", menu.getId(), menu.getDishName());
+        log.info("Позиция меню создана: menuId = {}, dishName = {}", menu.getId(), menu.getDishName());
         return mapper.toDto(menu);
     }
 
@@ -54,9 +54,10 @@ public class MenuService {
                 .orElseThrow(() -> new MenuNotFoundException(id));
 
         mapper.updateEntity(menu, requestDto);
-        log.info("Позиция меню обновлена: menuId = {}, menuDishName = {}, menuCost = {}", menu.getId(),
-                menu.getDishName(), menu.getCost());
-        return mapper.toDto(repository.save(menu));
+        Menu savedMenu = repository.save(menu);
+        log.info("Позиция меню обновлена: menuId = {}, menuDishName = {}, menuCost = {}", savedMenu.getId(),
+                savedMenu.getDishName(), savedMenu.getCost());
+        return mapper.toDto(savedMenu);
     }
 
     /**
@@ -71,7 +72,7 @@ public class MenuService {
             throw new MenuInUseException(id);
         }
         repository.deleteById(id);
-        log.info("Позиция меня с id = {} удалена", id);
+        log.info("Позиция меню с id = {} удалена", id);
     }
 
     /**

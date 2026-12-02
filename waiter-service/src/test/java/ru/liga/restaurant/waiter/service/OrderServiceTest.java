@@ -1,10 +1,12 @@
 package ru.liga.restaurant.waiter.service;
 
 import feign.FeignException;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import ru.liga.restaurant.waiter.client.KitchenClient;
 import ru.liga.restaurant.waiter.dto.request.DishCheckRequestDto;
@@ -87,6 +89,9 @@ class OrderServiceTest {
 
     @Mock
     private KitchenClient kitchenClient;
+
+    @Spy
+    private SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
 
     @InjectMocks
     private OrderService service;
@@ -375,6 +380,7 @@ class OrderServiceTest {
 
         WaiterOrderResponseDto result = service.create(request);
 
+        assertEquals(1.0, meterRegistry.get("restaurant.orders.successful").counter().count());
         assertEquals(expected, result);
         assertEquals(OrderStatus.NEW, order.getStatus());
         assertNotNull(order.getCreateDttm());
@@ -398,6 +404,7 @@ class OrderServiceTest {
 
         assertThrows(MenuNotFoundException.class, () -> service.create(request));
 
+        verifyNoInteractions(meterRegistry);
         verifyNoInteractions(kitchenClient, waiterOrderRepository, orderPositionRepository,
                 waiterOrderMapper, orderPositionMapper);
     }
@@ -417,6 +424,7 @@ class OrderServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.create(request));
 
+        verifyNoInteractions(meterRegistry);
         verifyNoInteractions(waiterOrderRepository, orderPositionRepository,
                 waiterOrderMapper, orderPositionMapper);
     }
@@ -438,6 +446,7 @@ class OrderServiceTest {
         FeignException thrown = assertThrows(FeignException.class, () -> service.create(request));
 
         assertSame(error, thrown);
+        verifyNoInteractions(meterRegistry);
         verifyNoInteractions(waiterOrderRepository, orderPositionRepository,
                 waiterOrderMapper, orderPositionMapper);
     }
