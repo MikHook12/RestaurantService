@@ -27,7 +27,7 @@ import java.time.OffsetDateTime;
 @AllArgsConstructor
 @Entity
 @Table(name = "waiter_order", schema = "waiter")
-public class WaiterOrder implements HasId {
+public class WaiterOrder {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

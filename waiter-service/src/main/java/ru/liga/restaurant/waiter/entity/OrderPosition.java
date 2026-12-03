@@ -23,7 +23,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @Entity
 @Table(name = "order_positions", schema = "waiter")
-public class OrderPosition implements HasId {
+public class OrderPosition {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

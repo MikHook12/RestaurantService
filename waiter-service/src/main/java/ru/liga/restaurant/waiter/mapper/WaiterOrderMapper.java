@@ -22,11 +22,13 @@ public interface WaiterOrderMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "createDttm", ignore = true)
+    @Mapping(target = "waiter", ignore = true)
     WaiterOrder toEntity(WaiterOrderRequestDto dto);
 
     /**
      * Преобразует сущность в DTO для ответа.
      */
+    @Mapping(target = "waiterId", source = "order.waiter.id")
     @Mapping(target = "positions", source = "positions")
     WaiterOrderResponseDto toDto(WaiterOrder order, List<OrderPosition> positions);
 

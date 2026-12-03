@@ -16,11 +16,13 @@ public interface OrderPositionMapper {
      * Создаёт позицию с идентификатором сохранённого заказа.
      */
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "orderId", source = "orderId")
-    OrderPosition toEntity(OrderPositionRequestDto dto, Long orderId);
+    @Mapping(target = "menu", ignore = true)
+    @Mapping(target = "order", ignore = true)
+    OrderPosition toEntity(OrderPositionRequestDto dto);
 
     /**
      * Преобразует сущность в DTO для ответа.
      */
+    @Mapping(target = "menuPositionId", source = "menu.id")
     OrderPositionResponseDto toDto(OrderPosition position);
 }

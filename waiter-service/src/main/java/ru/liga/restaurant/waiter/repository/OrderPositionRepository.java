@@ -1,37 +1,29 @@
 package ru.liga.restaurant.waiter.repository;
 
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import ru.liga.restaurant.waiter.entity.OrderPosition;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
- * Хранение и поиск позиций заказов в памяти.
+ * Хранение и поиск позиций заказов в базе данных.
  */
 @Repository
-public class OrderPositionRepository extends InMemoryRepository<OrderPosition> {
+public interface OrderPositionRepository extends JpaRepository<OrderPosition, Long> {
 
     /**
-     * Проверяет, используется ли позиция меню в заказах.
+     * Проверяет использование позиции меню в заказах.
      */
-    public boolean existsByMenuPositionId(Long menuPositionId) {
-        return exists(position -> menuPositionId.equals(position.getMenuPositionId()));
-    }
-
-    /**
-     * Возвращает позиции для переданных идентификаторов заказов.
-     */
-    public List<OrderPosition> findByOrderIdIn(List<Long> orderIds) {
-        Set<Long> ids = new HashSet<>(orderIds);
-        return findAll(position -> ids.contains(position.getOrderId()));
-    }
+    boolean existsByMenuId(Long menuId);
 
     /**
      * Возвращает позиции одного заказа.
      */
-    public List<OrderPosition> findByOrderId(Long orderId) {
-        return findAll(position -> orderId.equals(position.getOrderId()));
-    }
+    List<OrderPosition> findByOrderId(Long orderId);
+
+    /**
+     * Возвращает позиции переданных заказов.
+     */
+    List<OrderPosition> findByOrderIdIn(List<Long> orderIds);
 }

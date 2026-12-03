@@ -5,6 +5,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import ru.liga.restaurant.waiter.dto.request.MenuRequestDto;
 import ru.liga.restaurant.waiter.dto.response.MenuResponseDto;
 import ru.liga.restaurant.waiter.dto.response.PageResponseDto;
@@ -33,6 +36,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class MenuServiceTest {
 
+    private static final String ID_PROPERTY = "id";
     private static final String DISH_NAME = "Борщ";
     private static final String UPDATED_DISH_NAME = "Суп";
     private static final BigDecimal MENU_COST = new BigDecimal("250");
@@ -141,7 +145,7 @@ class MenuServiceTest {
     @Test
     void deleteShouldRemoveUnusedMenu() {
         when(repository.existsById(1L)).thenReturn(true);
-        when(orderPositionRepository.existsByMenuPositionId(1L)).thenReturn(false);
+        when(orderPositionRepository.existsByMenuId(1L)).thenReturn(false);
 
         service.delete(1L);
 
@@ -167,7 +171,7 @@ class MenuServiceTest {
     @Test
     void deleteShouldThrowWhenMenuIsUsedInOrder() {
         when(repository.existsById(1L)).thenReturn(true);
-        when(orderPositionRepository.existsByMenuPositionId(1L)).thenReturn(true);
+        when(orderPositionRepository.existsByMenuId(1L)).thenReturn(true);
 
         assertThrows(MenuInUseException.class, () -> service.delete(1L));
 
@@ -181,8 +185,8 @@ class MenuServiceTest {
     void getAllShouldReturnSelectedPageAndTotalCount() {
         Menu menu = new Menu(LAST_MENU_ID, DISH_NAME, MENU_COST);
         MenuResponseDto dto = new MenuResponseDto(LAST_MENU_ID, DISH_NAME, MENU_COST);
-        when(repository.findAll(2, 2)).thenReturn(List.of(menu));
-        when(repository.count()).thenReturn(TOTAL_MENUS);
+        PageRequest pageable = PageRequest.of(2, 2, Sort.by(ID_PROPERTY).ascending());
+        when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(menu), pageable, TOTAL_MENUS));
         when(mapper.toDto(menu)).thenReturn(dto);
 
         PageResponseDto<MenuResponseDto> response = service.getAll(2, 2);
@@ -192,7 +196,7 @@ class MenuServiceTest {
         assertEquals(2, response.size());
         assertEquals(TOTAL_MENUS, response.totalElements());
         assertEquals(TOTAL_PAGES, response.totalPages());
-        verify(repository).findAll(2, 2);
+        verify(repository).findAll(pageable);
     }
 
     /**
@@ -200,8 +204,8 @@ class MenuServiceTest {
      */
     @Test
     void getAllShouldReturnEmptyPageWhenStorageIsEmpty() {
-        when(repository.findAll(0, DEFAULT_PAGE_SIZE)).thenReturn(List.of());
-        when(repository.count()).thenReturn(0L);
+        PageRequest pageable = PageRequest.of(0, DEFAULT_PAGE_SIZE, Sort.by(ID_PROPERTY).ascending());
+        when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0L));
 
         PageResponseDto<MenuResponseDto> response = service.getAll(0, DEFAULT_PAGE_SIZE);
 
@@ -216,8 +220,8 @@ class MenuServiceTest {
      */
     @Test
     void getAllShouldKeepTotalsWhenPageIsOutOfRange() {
-        when(repository.findAll(OUT_OF_RANGE_PAGE, 2)).thenReturn(List.of());
-        when(repository.count()).thenReturn(TOTAL_MENUS);
+        PageRequest pageable = PageRequest.of(OUT_OF_RANGE_PAGE, 2, Sort.by(ID_PROPERTY).ascending());
+        when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(), pageable, TOTAL_MENUS));
 
         PageResponseDto<MenuResponseDto> response = service.getAll(OUT_OF_RANGE_PAGE, 2);
 

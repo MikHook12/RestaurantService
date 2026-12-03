@@ -22,7 +22,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @Entity
 @Table(name = "menu", schema = "waiter")
-public class Menu implements HasId {
+public class Menu {
 
 
     @Id
