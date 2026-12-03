@@ -14,9 +14,15 @@ import ru.liga.restaurant.kitchen.entity.Dish;
 @Mapper(componentModel = "spring")
 public interface DishMapper {
 
+    /**
+     * Создаёт сущность из данных запроса.
+     */
     @Mapping(target = "id", ignore = true)
     Dish toEntity(DishRequestDto dto);
 
+    /**
+     * Преобразует сущность в DTO для ответа.
+     */
     DishResponseDto toDto(Dish dish);
 
     /**

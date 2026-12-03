@@ -12,6 +12,9 @@ import ru.liga.restaurant.waiter.dto.response.KitchenCheckResponseDto;
 @FeignClient(name = "kitchen-service", url = "${kitchen-service.url}")
 public interface KitchenClient {
 
+    /**
+     * Отправляет кухне запрос на проверку заказа.
+     */
     @PostMapping("/api/v1/dishes/check")
     KitchenCheckResponseDto checkOrder(@RequestBody KitchenCheckRequestDto request);
 }

@@ -8,6 +8,11 @@ import jakarta.validation.constraints.PositiveOrZero;
 
 /**
  * Данные для создания блюда.
+ *
+ * @param balance остаток порций
+ * @param cookingTime время приготовления в минутах
+ * @param dishComposition состав блюда
+ * @param shortName название блюда
  */
 public record DishRequestDto(
         @NotNull(message = "Укажите остаток порций")

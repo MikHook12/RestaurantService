@@ -2,15 +2,37 @@ package ru.liga.restaurant.kitchen;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:kitchen-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
-        "spring.datasource.driver-class-name=org.h2.Driver"
-})
+/**
+ * Проверка запуска сервиса.
+ */
+@SpringBootTest
+@Testcontainers
 class KitchenServiceApplicationTests {
 
+    @Container
+    private static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16");
+
+    /**
+     * Передаёт Spring настройки тестовой базы данных.
+     *
+     * @param registry настройки тестового окружения
+     */
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", postgres::getJdbcUrl);
+        registry.add("spring.datasource.username", postgres::getUsername);
+        registry.add("spring.datasource.password", postgres::getPassword);
+    }
+
+    /**
+     * Проверяет запуск контекста приложения.
+     */
     @Test
     void contextLoads() {
     }

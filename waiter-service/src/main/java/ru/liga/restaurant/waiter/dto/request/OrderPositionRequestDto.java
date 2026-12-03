@@ -6,6 +6,9 @@ import jakarta.validation.constraints.Positive;
 
 /**
  * Позиция меню и количество порций для заказа.
+ *
+ * @param dishNum количество порций
+ * @param menuPositionId идентификатор позиции меню
  */
 public record OrderPositionRequestDto(
         @NotNull(message = "Укажите идентификатор позиции меню")

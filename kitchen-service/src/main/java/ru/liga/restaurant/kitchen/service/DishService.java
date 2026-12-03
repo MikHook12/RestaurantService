@@ -1,6 +1,7 @@
 package ru.liga.restaurant.kitchen.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.liga.restaurant.kitchen.dto.request.DishCheckRequestDto;
 import ru.liga.restaurant.kitchen.dto.request.DishRequestDto;
@@ -21,28 +22,47 @@ import java.util.Map;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DishService {
 
     private final DishMapper mapper;
     private final DishRepository repository;
 
+    /**
+     * Создаёт блюдо.
+     */
     public DishResponseDto createDish(DishRequestDto request) {
-        return mapper.toDto(repository.save(mapper.toEntity(request)));
+        Dish dish = repository.save(mapper.toEntity(request));
+        log.info("Блюдо создано: dishId={}, shortName={}", dish.getId(), dish.getShortName());
+        return mapper.toDto(dish);
     }
 
+    /**
+     * Возвращает информацию о блюде.
+     */
     public DishResponseDto getDishInfo(Long id) {
         return mapper.toDto(getDish(id));
     }
 
+    /**
+     * Обновляет данные блюда.
+     */
     public DishResponseDto updateDishInfo(Long id, DishUpdateRequestDto request) {
         Dish dish = getDish(id);
         mapper.updateEntity(dish, request);
-        return mapper.toDto(repository.save(dish));
+        Dish savedDish = repository.save(dish);
+        log.info("Блюдо обновлено: dishId={}, dishComposition={}, cookingTime={}",
+                savedDish.getId(), savedDish.getDishComposition(), savedDish.getCookingTime());
+        return mapper.toDto(savedDish);
     }
 
+    /**
+     * Удаляет блюдо по ID.
+     */
     public void delete(Long id) {
         getDish(id);
         repository.deleteById(id);
+        log.info("Блюдо удалено: dishId={}", id);
     }
 
     /**
@@ -51,6 +71,7 @@ public class DishService {
     public KitchenCheckResponseDto checkOrder(KitchenCheckRequestDto request) {
         Map<String, Long> quantities = new HashMap<>();
         for (DishCheckRequestDto position : request.positions()) {
+            log.debug("Позиция = {}", position);
             quantities.merge(position.dishName(), position.quantity(), Long::sum);
         }
 
@@ -61,7 +82,14 @@ public class DishService {
 
         for (Map.Entry<String, Long> position : quantities.entrySet()) {
             Dish dish = dishesByName.get(position.getKey());
-            if (dish == null || dish.getBalance() < position.getValue()) {
+            if (dish == null) {
+                log.warn("Блюдо не найдено: dishName={}", position.getKey());
+                return new KitchenCheckResponseDto(false);
+            }
+
+            if (dish.getBalance() < position.getValue()) {
+                log.warn("Недостаточно порций: dishName={}, available={}, requested={}",
+                        dish.getShortName(), dish.getBalance(), position.getValue());
                 return new KitchenCheckResponseDto(false);
             }
         }

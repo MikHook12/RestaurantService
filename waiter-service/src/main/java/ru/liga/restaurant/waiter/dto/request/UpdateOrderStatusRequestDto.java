@@ -6,6 +6,8 @@ import ru.liga.restaurant.waiter.entity.OrderStatus;
 
 /**
  * Новый статус заказа.
+ *
+ * @param status статус
  */
 public record UpdateOrderStatusRequestDto(
         @NotNull(message = "Укажите статус заказа")

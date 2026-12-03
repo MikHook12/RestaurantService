@@ -1,9 +1,15 @@
 package ru.liga.restaurant.waiter.service;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.liga.restaurant.waiter.client.KitchenClient;
-import ru.liga.restaurant.waiter.dto.request.*;
+import ru.liga.restaurant.waiter.dto.request.DishCheckRequestDto;
+import ru.liga.restaurant.waiter.dto.request.KitchenCheckRequestDto;
+import ru.liga.restaurant.waiter.dto.request.OrderPositionRequestDto;
+import ru.liga.restaurant.waiter.dto.request.UpdateOrderStatusRequestDto;
+import ru.liga.restaurant.waiter.dto.request.WaiterOrderRequestDto;
 import ru.liga.restaurant.waiter.dto.response.KitchenCheckResponseDto;
 import ru.liga.restaurant.waiter.dto.response.OrderStatusResponseDto;
 import ru.liga.restaurant.waiter.dto.response.PageResponseDto;
@@ -31,6 +37,7 @@ import java.util.Map;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class OrderService {
 
     private final WaiterOrderMapper waiterOrderMapper;
@@ -40,14 +47,22 @@ public class OrderService {
     private final WaiterOrderRepository waiterOrderRepository;
     private final MenuRepository menuRepository;
     private final KitchenClient kitchenClient;
+    private final MeterRegistry meterRegistry;
 
+    /**
+     * Возвращает страницу заказов.
+     */
     public PageResponseDto<WaiterOrderResponseDto> getAll(int page, int size) {
         validatePage(page, size);
         return toPage(waiterOrderRepository.findAll(page, size),
                 waiterOrderRepository.count(), page, size);
     }
 
+    /**
+     * Возвращает заказ по ID.
+     */
     public WaiterOrderResponseDto getById(Long id) {
+        log.debug("Ищем заказ с id = {}", id);
         return waiterOrderRepository.findById(id)
                 .map(order -> waiterOrderMapper.toDto(
                         order,
@@ -55,14 +70,22 @@ public class OrderService {
                 .orElseThrow(() -> new OrderNotFoundException(id));
     }
 
+    /**
+     * Возвращает текущий статус заказа.
+     */
     public OrderStatusResponseDto getOrderStatus(Long id) {
         return waiterOrderMapper.toStatusDto(getOrder(id));
     }
 
+    /**
+     * Устанавливает новый статус заказа.
+     */
     public OrderStatusResponseDto updateOrderStatus(Long id, UpdateOrderStatusRequestDto statusUpdate) {
         WaiterOrder order = getOrder(id);
+        OrderStatus oldStatus = order.getStatus();
         order.setStatus(statusUpdate.status());
         waiterOrderRepository.save(order);
+        log.info("Изменен статус заказа: orderId={}, oldStatus={}, newStatus={}", id, oldStatus, order.getStatus());
         return waiterOrderMapper.toStatusDto(order);
     }
 
@@ -71,6 +94,9 @@ public class OrderService {
                 .orElseThrow(() -> new OrderNotFoundException(id));
     }
 
+    /**
+     * Возвращает страницу заказов с указанным статусом.
+     */
     public PageResponseDto<WaiterOrderResponseDto> getByStatus(
             OrderStatus status, int page, int size) {
         validatePage(page, size);
@@ -81,8 +107,8 @@ public class OrderService {
     private void validatePage(int page, int size) {
         if (page < 0 || size <= 0) {
             throw new IllegalArgumentException(
-                    "Номер страницы не может быть отрицательным, " +
-                    "а размер страницы должен быть больше нуля"
+                    "Номер страницы не может быть отрицательным, "
+                    + "а размер страницы должен быть больше нуля"
             );
         }
     }
@@ -118,6 +144,7 @@ public class OrderService {
      * Проверяет заказ на кухне и сохраняет его вместе с позициями.
      */
     public WaiterOrderResponseDto create(WaiterOrderRequestDto request) {
+        log.info("Начато создание заказа, waiterId = {}", request.waiterId());
         List<Long> menuIds = request.positions().stream()
                 .map(OrderPositionRequestDto::menuPositionId)
                 .distinct()
@@ -134,11 +161,15 @@ public class OrderService {
                 throw new MenuNotFoundException(position.menuPositionId());
             }
             kitchenPositions.add(new DishCheckRequestDto(menu.getDishName(), position.dishNum()));
+
         }
 
         KitchenCheckRequestDto kitchenRequest = new KitchenCheckRequestDto(kitchenPositions);
         KitchenCheckResponseDto kitchenResponse = kitchenClient.checkOrder(kitchenRequest);
+        log.debug("Результат проверки заказа в kitchen-service: waiterId={}, canPrepare={}",
+                request.waiterId(), kitchenResponse.canPrepare());
         if (!kitchenResponse.canPrepare()) {
+            log.warn("Кухня отклонила заказ, waiterId = {}", request.waiterId());
             throw new IllegalArgumentException("Кухня не может приготовить заказ");
         }
 
@@ -150,6 +181,9 @@ public class OrderService {
                 .map(position -> orderPositionMapper.toEntity(position, savedOrder.getId()))
                 .toList();
         List<OrderPosition> savedPositions = orderPositionRepository.saveAll(positions);
+        meterRegistry.counter("restaurant.orders.successful").increment();
+
+        log.info("Заказ создан: orderId={}, waiterId={}", savedOrder.getId(), savedOrder.getWaiterId());
         return waiterOrderMapper.toDto(savedOrder, savedPositions);
     }
 }

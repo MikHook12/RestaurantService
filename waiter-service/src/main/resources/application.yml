@@ -26,6 +26,7 @@ logging:
   level:
     root: INFO
     org.springframework: INFO
+    ru.liga.restaurant.waiter: DEBUG
 
   logback:
     rollingpolicy:
@@ -40,3 +41,9 @@ springdoc:
   paths-to-match: /api/**
   swagger-ui:
     path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
