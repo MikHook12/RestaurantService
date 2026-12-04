@@ -7,5 +7,6 @@
 
     <include file="changes/001-create-schema.xml" relativeToChangelogFile="true"/>
     <include file="changes/002-create-tables.xml" relativeToChangelogFile="true"/>
+    <include file="changes/003-add-dish-identity.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>
