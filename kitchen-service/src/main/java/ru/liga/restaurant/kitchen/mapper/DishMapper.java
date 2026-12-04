@@ -14,6 +14,7 @@ import ru.liga.restaurant.kitchen.entity.Dish;
 @Mapper(componentModel = "spring")
 public interface DishMapper {
 
+
     /**
      * Создаёт сущность из данных запроса.
      */

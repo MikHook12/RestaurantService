@@ -11,7 +11,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /**
  * Проверка запуска сервиса.
  */
-@SpringBootTest
+@SpringBootTest(properties = "spring.liquibase.change-log=classpath:db/changelog/db.changelog-master.xml")
 @Testcontainers
 class KitchenServiceApplicationTests {
 

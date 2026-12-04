@@ -17,7 +17,6 @@ import ru.liga.restaurant.kitchen.mapper.DishMapper;
 import ru.liga.restaurant.kitchen.repository.DishRepository;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -25,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.any;
@@ -82,16 +82,19 @@ class DishServiceTest {
     void createDishShouldSaveDishAndReturnResponse() {
         DishRequestDto request = new DishRequestDto(SOUP_BALANCE, SOUP_NAME, SOUP_COMPOSITION, SOUP_COOKING_TIME);
         Dish dish = new Dish(null, SOUP_BALANCE, SOUP_NAME, SOUP_COMPOSITION, SOUP_COOKING_TIME);
-        Dish savedDish = new Dish(1L, SOUP_BALANCE, SOUP_NAME, SOUP_COMPOSITION, SOUP_COOKING_TIME);
         DishResponseDto expected = new DishResponseDto(1L, SOUP_BALANCE, SOUP_NAME, SOUP_COMPOSITION, SOUP_COOKING_TIME);
         when(mapper.toEntity(request)).thenReturn(dish);
-        when(repository.save(dish)).thenReturn(savedDish);
-        when(mapper.toDto(savedDish)).thenReturn(expected);
+        doAnswer(invocation -> {
+            dish.setId(1L);
+            return 1;
+        }).when(repository).insert(dish);
+        when(mapper.toDto(dish)).thenReturn(expected);
 
         DishResponseDto response = service.createDish(request);
 
         assertEquals(expected, response);
-        verify(repository).save(dish);
+        assertEquals(1L, dish.getId());
+        verify(repository).insert(dish);
     }
 
     /**
@@ -101,7 +104,7 @@ class DishServiceTest {
     void getDishInfoShouldReturnDishWhenFound() {
         Dish dish = new Dish(1L, SOUP_BALANCE, SOUP_NAME, SOUP_COMPOSITION, SOUP_COOKING_TIME);
         DishResponseDto expected = new DishResponseDto(1L, SOUP_BALANCE, SOUP_NAME, SOUP_COMPOSITION, SOUP_COOKING_TIME);
-        when(repository.findById(1L)).thenReturn(Optional.of(dish));
+        when(repository.findById(1L)).thenReturn(dish);
         when(mapper.toDto(dish)).thenReturn(expected);
 
         DishResponseDto response = service.getDishInfo(1L);
@@ -114,7 +117,7 @@ class DishServiceTest {
      */
     @Test
     void getDishInfoShouldThrowWhenDishNotFound() {
-        when(repository.findById(1L)).thenReturn(Optional.empty());
+        when(repository.findById(1L)).thenReturn(null);
 
         assertThrows(DishNotFoundException.class, () -> service.getDishInfo(1L));
 
@@ -128,17 +131,15 @@ class DishServiceTest {
     void updateDishInfoShouldUpdateAndSaveDish() {
         DishUpdateRequestDto request = new DishUpdateRequestDto(UPDATED_COMPOSITION, UPDATED_COOKING_TIME);
         Dish dish = new Dish(1L, SOUP_BALANCE, SOUP_NAME, SOUP_COMPOSITION, SOUP_COOKING_TIME);
-        Dish savedDish = new Dish(1L, SOUP_BALANCE, SOUP_NAME, UPDATED_COMPOSITION, UPDATED_COOKING_TIME);
         DishResponseDto expected = new DishResponseDto(1L, SOUP_BALANCE, SOUP_NAME, UPDATED_COMPOSITION, UPDATED_COOKING_TIME);
-        when(repository.findById(1L)).thenReturn(Optional.of(dish));
-        when(repository.save(dish)).thenReturn(savedDish);
-        when(mapper.toDto(savedDish)).thenReturn(expected);
+        when(repository.findById(1L)).thenReturn(dish);
+        when(mapper.toDto(dish)).thenReturn(expected);
 
         DishResponseDto response = service.updateDishInfo(1L, request);
 
         assertEquals(expected, response);
         verify(mapper).updateEntity(dish, request);
-        verify(repository).save(dish);
+        verify(repository).update(dish);
     }
 
     /**
@@ -147,12 +148,12 @@ class DishServiceTest {
     @Test
     void updateDishInfoShouldThrowWhenDishNotFound() {
         DishUpdateRequestDto request = new DishUpdateRequestDto(UPDATED_COMPOSITION, UPDATED_COOKING_TIME);
-        when(repository.findById(1L)).thenReturn(Optional.empty());
+        when(repository.findById(1L)).thenReturn(null);
 
         assertThrows(DishNotFoundException.class, () -> service.updateDishInfo(1L, request));
 
         verifyNoInteractions(mapper);
-        verify(repository, never()).save(any(Dish.class));
+        verify(repository, never()).update(any(Dish.class));
     }
 
     /**
@@ -161,7 +162,7 @@ class DishServiceTest {
     @Test
     void deleteShouldRemoveExistingDish() {
         Dish dish = new Dish(1L, SOUP_BALANCE, SOUP_NAME, SOUP_COMPOSITION, SOUP_COOKING_TIME);
-        when(repository.findById(1L)).thenReturn(Optional.of(dish));
+        when(repository.findById(1L)).thenReturn(dish);
 
         service.delete(1L);
 
@@ -173,7 +174,7 @@ class DishServiceTest {
      */
     @Test
     void deleteShouldThrowWhenDishNotFound() {
-        when(repository.findById(1L)).thenReturn(Optional.empty());
+        when(repository.findById(1L)).thenReturn(null);
 
         assertThrows(DishNotFoundException.class, () -> service.delete(1L));
 
@@ -199,7 +200,7 @@ class DishServiceTest {
         assertTrue(response.canPrepare());
         assertEquals(SOUP_BALANCE, soup.getBalance());
         assertEquals(SALAD_BALANCE, salad.getBalance());
-        verify(repository, never()).save(any(Dish.class));
+        verify(repository, never()).update(any(Dish.class));
     }
 
     /**
