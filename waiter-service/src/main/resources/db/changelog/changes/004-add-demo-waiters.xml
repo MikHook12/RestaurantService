@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+            http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="004-add-demo-waiters" author="Mikhail">
+        <insert schemaName="waiter" tableName="waiter_account">
+            <column name="name" value="Иван Петров"/>
+            <column name="employment_date" valueComputed="CURRENT_TIMESTAMP"/>
+        </insert>
+
+        <insert schemaName="waiter" tableName="waiter_account">
+            <column name="name" value="Анна Смирнова"/>
+            <column name="employment_date" valueComputed="CURRENT_TIMESTAMP"/>
+        </insert>
+
+        <insert schemaName="waiter" tableName="waiter_account">
+            <column name="name" value="Дмитрий Иванов"/>
+            <column name="employment_date" valueComputed="CURRENT_TIMESTAMP"/>
+        </insert>
+
+        <insert schemaName="waiter" tableName="waiter_account">
+            <column name="name" value="Мария Соколова"/>
+            <column name="employment_date" valueComputed="CURRENT_TIMESTAMP"/>
+        </insert>
+
+        <insert schemaName="waiter" tableName="waiter_account">
+            <column name="name" value="Алексей Кузнецов"/>
+            <column name="employment_date" valueComputed="CURRENT_TIMESTAMP"/>
+        </insert>
+    </changeSet>
+
+</databaseChangeLog>
