@@ -84,10 +84,23 @@ public class DishRestController {
     /**
      * Создаёт блюдо из XML-документа.
      */
+    @Operation(summary = "Добавить блюдо из XML")
     @PostMapping(value = "/xml", consumes = MediaType.APPLICATION_XML_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public DishResponseDto createFromXml(@RequestBody String xml) {
         return service.createDishFromXml(xml);
+    }
+
+    /**
+     * Возвращает XML-документ блюда по ID.
+     */
+    @Operation(summary = "Получить блюдо в формате XML")
+    @GetMapping(
+            value = "/{id}/xml",
+            produces = MediaType.APPLICATION_XML_VALUE
+    )
+    public String getDishXml(@PathVariable Long id) {
+        return service.getDishXmlById(id);
     }
 }

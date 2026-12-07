@@ -122,4 +122,11 @@ public class DishService {
         DishRequestDto dishRequestDto = mapper.toRequestDish(dish);
         return createDish(dishRequestDto);
     }
+
+    @Transactional(readOnly = true)
+    public String getDishXmlById(Long id){
+        DishResponseDto response = getDishInfo(id);
+        var dish = mapper.toXmlDish(response);
+        return xmlService.toXml(dish);
+    }
 }
