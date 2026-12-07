@@ -61,7 +61,6 @@ public class OrderService {
     /**
      * Возвращает страницу заказов.
      */
-    @Transactional(readOnly = true)
     public PageResponseDto<WaiterOrderResponseDto> getAll(int page, int size) {
         validatePage(page, size);
         PageRequest pageable = PageRequest.of(page, size, Sort.by("id").ascending());
@@ -73,7 +72,6 @@ public class OrderService {
     /**
      * Возвращает заказ по ID.
      */
-    @Transactional(readOnly = true)
     public WaiterOrderResponseDto getById(Long id) {
         log.debug("Ищем заказ с id = {}", id);
         return waiterOrderRepository.findById(id)
@@ -93,7 +91,6 @@ public class OrderService {
     /**
      * Устанавливает новый статус заказа.
      */
-    @Transactional
     public OrderStatusResponseDto updateOrderStatus(Long id, UpdateOrderStatusRequestDto statusUpdate) {
         WaiterOrder order = getOrder(id);
         OrderStatus oldStatus = order.getStatus();
@@ -111,7 +108,6 @@ public class OrderService {
     /**
      * Возвращает страницу заказов с указанным статусом.
      */
-    @Transactional(readOnly = true)
     public PageResponseDto<WaiterOrderResponseDto> getByStatus(OrderStatus status, int page, int size) {
         validatePage(page, size);
         PageRequest pageable = PageRequest.of(page, size, Sort.by("id").ascending());

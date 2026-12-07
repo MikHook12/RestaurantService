@@ -3,7 +3,6 @@ package ru.liga.restaurant.kitchen.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import ru.liga.restaurant.kitchen.dto.request.DishCheckRequestDto;
 import ru.liga.restaurant.kitchen.dto.request.DishRequestDto;
 import ru.liga.restaurant.kitchen.dto.request.DishUpdateRequestDto;
@@ -34,7 +33,6 @@ public class DishService {
      * Создаёт блюдо.
      */
 
-    @Transactional
     public DishResponseDto createDish(DishRequestDto request) {
         Dish dish = mapper.toEntity(request);
         repository.insert(dish);
@@ -45,7 +43,6 @@ public class DishService {
     /**
      * Возвращает информацию о блюде.
      */
-    @Transactional(readOnly = true)
     public DishResponseDto getDishInfo(Long id) {
         return mapper.toDto(getDish(id));
     }
@@ -53,7 +50,6 @@ public class DishService {
     /**
      * Обновляет данные блюда.
      */
-    @Transactional
     public DishResponseDto updateDishInfo(Long id, DishUpdateRequestDto request) {
         Dish dish = getDish(id);
         mapper.updateEntity(dish, request);
@@ -66,7 +62,6 @@ public class DishService {
     /**
      * Удаляет блюдо по ID.
      */
-    @Transactional
     public void delete(Long id) {
         getDish(id);
         repository.deleteById(id);
@@ -76,7 +71,6 @@ public class DishService {
     /**
      * Проверяет суммарное количество порций по названиям блюд. Остатки не списывает.
      */
-    @Transactional(readOnly = true)
     public KitchenCheckResponseDto checkOrder(KitchenCheckRequestDto request) {
         Map<String, Long> quantities = new HashMap<>();
         for (DishCheckRequestDto position : request.positions()) {

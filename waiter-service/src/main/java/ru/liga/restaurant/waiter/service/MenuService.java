@@ -6,7 +6,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import ru.liga.restaurant.waiter.dto.request.MenuRequestDto;
 import ru.liga.restaurant.waiter.dto.response.MenuResponseDto;
 import ru.liga.restaurant.waiter.dto.response.PageResponseDto;
@@ -34,7 +33,6 @@ public class MenuService {
     /**
      * Возвращает позицию меню по ID.
      */
-    @Transactional(readOnly = true)
     public MenuResponseDto getById(Long id) {
         return repository.findById(id)
                 .map(mapper::toDto)
@@ -44,7 +42,6 @@ public class MenuService {
     /**
      * Создаёт позицию меню.
      */
-    @Transactional
     public MenuResponseDto create(MenuRequestDto requestDto) {
         Menu menu = repository.save(mapper.toEntity(requestDto));
         log.info("Позиция меню создана: menuId = {}, dishName = {}", menu.getId(), menu.getDishName());
@@ -54,7 +51,6 @@ public class MenuService {
     /**
      * Обновляет позицию меню.
      */
-    @Transactional
     public MenuResponseDto update(Long id, MenuRequestDto requestDto) {
         Menu menu = repository.findById(id)
                 .orElseThrow(() -> new MenuNotFoundException(id));
@@ -69,7 +65,6 @@ public class MenuService {
     /**
      * Удаляет позицию меню, если она не используется в заказах.
      */
-    @Transactional
     public void delete(Long id) {
         if (!repository.existsById(id)) {
             throw new MenuNotFoundException(id);
@@ -85,7 +80,6 @@ public class MenuService {
     /**
      * Возвращает страницу меню.
      */
-    @Transactional(readOnly = true)
     public PageResponseDto<MenuResponseDto> getAll(int page, int size) {
         if (page < 0 || size <= 0) {
             throw new IllegalArgumentException(
