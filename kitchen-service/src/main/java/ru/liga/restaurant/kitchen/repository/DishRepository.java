@@ -1,60 +1,40 @@
 package ru.liga.restaurant.kitchen.repository;
 
-import org.springframework.stereotype.Repository;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Mapper;
 import ru.liga.restaurant.kitchen.entity.Dish;
 
 import java.util.Collection;
-import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Хранение и поиск блюд в памяти.
+ * Хранение и поиск блюд в базе данных.
  */
-@Repository
-public class DishRepository {
+@Mapper
+public interface DishRepository {
 
-    private final Map<Long, Dish> storage = new ConcurrentHashMap<>();
-    private final AtomicLong idGenerator = new AtomicLong();
+    /**
+     * Возвращает блюдо по ID или null, если оно отсутствует.
+     */
+    Dish findById(@Param("id") Long id);
+
+    /**
+     * Сохраняет блюдо и назначает сгенерированный ID.
+     */
+    int insert(Dish dish);
+
+    /**
+     * Обновляет состав и время приготовления блюда.
+     */
+    int update(Dish dish);
+
+    /**
+     * Удаляет блюдо по ID.
+     */
+    int deleteById(@Param("id") Long id);
 
     /**
      * Возвращает блюда с переданными названиями.
      */
-    public List<Dish> findByShortNameIn(Collection<String> shortNames) {
-        Set<String> names = new HashSet<>(shortNames);
-        return storage.values().stream()
-                .filter(dish -> names.contains(dish.getShortName()))
-                .sorted(Comparator.comparing(Dish::getId))
-                .toList();
-    }
-
-    /**
-     * Ищет запись по идентификатору.
-     */
-    public Optional<Dish> findById(Long id) {
-        return Optional.ofNullable(storage.get(id));
-    }
-
-    /**
-     * Сохраняет запись и назначает ID, если его ещё нет.
-     */
-    public Dish save(Dish entity) {
-        if (entity.getId() == null) {
-            entity.setId(idGenerator.incrementAndGet());
-        }
-        storage.put(entity.getId(), entity);
-        return entity;
-    }
-
-    /**
-     * Удаляет запись по идентификатору и сообщает, была ли она найдена.
-     */
-    public boolean deleteById(Long id) {
-        return storage.remove(id) != null;
-    }
+    List<Dish> findByShortNameIn(@Param("shortNames") Collection<String> shortNames);
 }

@@ -2,7 +2,11 @@ package ru.liga.restaurant.waiter.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ru.liga.restaurant.waiter.dto.request.MenuRequestDto;
 import ru.liga.restaurant.waiter.dto.response.MenuResponseDto;
 import ru.liga.restaurant.waiter.dto.response.PageResponseDto;
@@ -13,7 +17,6 @@ import ru.liga.restaurant.waiter.mapper.MenuMapper;
 import ru.liga.restaurant.waiter.repository.MenuRepository;
 import ru.liga.restaurant.waiter.repository.OrderPositionRepository;
 
-import java.util.List;
 
 /**
  * Создание, получение и изменение позиций меню.
@@ -31,6 +34,7 @@ public class MenuService {
     /**
      * Возвращает позицию меню по ID.
      */
+    @Transactional(readOnly = true)
     public MenuResponseDto getById(Long id) {
         return repository.findById(id)
                 .map(mapper::toDto)
@@ -40,6 +44,7 @@ public class MenuService {
     /**
      * Создаёт позицию меню.
      */
+    @Transactional
     public MenuResponseDto create(MenuRequestDto requestDto) {
         Menu menu = repository.save(mapper.toEntity(requestDto));
         log.info("Позиция меню создана: menuId = {}, dishName = {}", menu.getId(), menu.getDishName());
@@ -49,6 +54,7 @@ public class MenuService {
     /**
      * Обновляет позицию меню.
      */
+    @Transactional
     public MenuResponseDto update(Long id, MenuRequestDto requestDto) {
         Menu menu = repository.findById(id)
                 .orElseThrow(() -> new MenuNotFoundException(id));
@@ -63,11 +69,12 @@ public class MenuService {
     /**
      * Удаляет позицию меню, если она не используется в заказах.
      */
+    @Transactional
     public void delete(Long id) {
         if (!repository.existsById(id)) {
             throw new MenuNotFoundException(id);
         }
-        if (orderPositionRepository.existsByMenuPositionId(id)) {
+        if (orderPositionRepository.existsByMenuId(id)) {
             log.warn("Попытка удалить позицию из меню с id = {}, которая используется в заказе", id);
             throw new MenuInUseException(id);
         }
@@ -78,6 +85,7 @@ public class MenuService {
     /**
      * Возвращает страницу меню.
      */
+    @Transactional(readOnly = true)
     public PageResponseDto<MenuResponseDto> getAll(int page, int size) {
         if (page < 0 || size <= 0) {
             throw new IllegalArgumentException(
@@ -86,19 +94,19 @@ public class MenuService {
             );
         }
 
-        List<MenuResponseDto> content = repository.findAll(page, size).stream()
-                .map(mapper::toDto)
-                .toList();
+        PageRequest pageable = PageRequest.of(
+                page, size, Sort.by("id").ascending()
+        );
 
-        long totalElements = repository.count();
-        int totalPages = (int) Math.ceil((double) totalElements / size);
+        Page<MenuResponseDto> result = repository.findAll(pageable)
+                .map(mapper::toDto);
 
         return new PageResponseDto<>(
-                content,
-                page,
-                size,
-                totalElements,
-                totalPages
+                result.getContent(),
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages()
         );
     }
 }

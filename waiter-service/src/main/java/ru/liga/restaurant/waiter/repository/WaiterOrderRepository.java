@@ -1,28 +1,24 @@
 package ru.liga.restaurant.waiter.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import ru.liga.restaurant.waiter.entity.OrderStatus;
 import ru.liga.restaurant.waiter.entity.WaiterOrder;
 
-import java.util.List;
 
 /**
- * Хранение и поиск заказов в памяти.
+ * Хранение и поиск заказов в базе данных.
  */
 @Repository
-public class WaiterOrderRepository extends InMemoryRepository<WaiterOrder> {
+public interface WaiterOrderRepository extends JpaRepository<WaiterOrder, Long> {
 
     /**
      * Возвращает страницу заказов с указанным статусом.
      */
-    public List<WaiterOrder> findByStatus(OrderStatus status, int page, int size) {
-        return findAll(order -> order.getStatus() == status, page, size);
-    }
 
-    /**
-     * Возвращает количество заказов с указанным статусом.
-     */
-    public long countByStatus(OrderStatus status) {
-        return count(order -> order.getStatus() == status);
-    }
+    Page<WaiterOrder> findByStatus(OrderStatus status, Pageable pageable);
+
+
 }

@@ -3,11 +3,19 @@ package ru.liga.restaurant.waiter.service;
 import feign.FeignException;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionSynchronizationUtils;
 import ru.liga.restaurant.waiter.client.KitchenClient;
 import ru.liga.restaurant.waiter.dto.request.DishCheckRequestDto;
 import ru.liga.restaurant.waiter.dto.request.KitchenCheckRequestDto;
@@ -23,6 +31,7 @@ import ru.liga.restaurant.waiter.entity.Menu;
 import ru.liga.restaurant.waiter.entity.OrderPosition;
 import ru.liga.restaurant.waiter.entity.OrderStatus;
 import ru.liga.restaurant.waiter.entity.WaiterOrder;
+import ru.liga.restaurant.waiter.entity.WaiterAccount;
 import ru.liga.restaurant.waiter.exception.MenuNotFoundException;
 import ru.liga.restaurant.waiter.exception.OrderNotFoundException;
 import ru.liga.restaurant.waiter.mapper.OrderPositionMapper;
@@ -30,6 +39,7 @@ import ru.liga.restaurant.waiter.mapper.WaiterOrderMapper;
 import ru.liga.restaurant.waiter.repository.MenuRepository;
 import ru.liga.restaurant.waiter.repository.OrderPositionRepository;
 import ru.liga.restaurant.waiter.repository.WaiterOrderRepository;
+import ru.liga.restaurant.waiter.repository.WaiterAccountRepository;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -53,6 +63,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class OrderServiceTest {
 
+    private static final OffsetDateTime CREATED_AT = OffsetDateTime.parse("2026-12-01T10:00:00+03:00");
+    private static final String ID_PROPERTY = "id";
     private static final String TABLE_NO = "A1";
     private static final String SOUP_NAME = "Борщ";
     private static final BigDecimal SOUP_COST = new BigDecimal("250");
@@ -90,6 +102,9 @@ class OrderServiceTest {
     @Mock
     private KitchenClient kitchenClient;
 
+    @Mock
+    private WaiterAccountRepository waiterAccountRepository;
+
     @Spy
     private SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
 
@@ -102,7 +117,7 @@ class OrderServiceTest {
     @Test
     void getByIdShouldReturnOrderWithPositions() {
         WaiterOrder order = order(1L, OrderStatus.NEW);
-        OrderPosition position = new OrderPosition(FIRST_POSITION_ID, 2L, SOUP_MENU_ID, 1L);
+        OrderPosition position = position(FIRST_POSITION_ID, 2L, SOUP_MENU_ID, 1L);
         List<OrderPosition> positions = List.of(position);
         WaiterOrderResponseDto expected = response(order,
                 List.of(new OrderPositionResponseDto(FIRST_POSITION_ID, SOUP_MENU_ID, 2L)));
@@ -193,16 +208,16 @@ class OrderServiceTest {
     void getAllShouldGroupPositionsForSelectedOrders() {
         WaiterOrder first = order(1L, OrderStatus.NEW);
         WaiterOrder second = order(2L, OrderStatus.READY);
-        OrderPosition firstPosition = new OrderPosition(FIRST_POSITION_ID, 2L, SOUP_MENU_ID, 1L);
-        OrderPosition secondPosition = new OrderPosition(SECOND_POSITION_ID, 1L, SALAD_MENU_ID, 2L);
-        OrderPosition thirdPosition = new OrderPosition(THIRD_POSITION_ID, ADDITIONAL_PORTIONS, THIRD_MENU_ID, 1L);
+        OrderPosition firstPosition = position(FIRST_POSITION_ID, 2L, SOUP_MENU_ID, 1L);
+        OrderPosition secondPosition = position(SECOND_POSITION_ID, 1L, SALAD_MENU_ID, 2L);
+        OrderPosition thirdPosition = position(THIRD_POSITION_ID, ADDITIONAL_PORTIONS, THIRD_MENU_ID, 1L);
         WaiterOrderResponseDto firstDto = response(first, List.of(
                 new OrderPositionResponseDto(FIRST_POSITION_ID, SOUP_MENU_ID, 2L),
                 new OrderPositionResponseDto(THIRD_POSITION_ID, THIRD_MENU_ID, ADDITIONAL_PORTIONS)));
         WaiterOrderResponseDto secondDto = response(second,
                 List.of(new OrderPositionResponseDto(SECOND_POSITION_ID, SALAD_MENU_ID, 1L)));
-        when(waiterOrderRepository.findAll(1, 2)).thenReturn(List.of(first, second));
-        when(waiterOrderRepository.count()).thenReturn(TOTAL_ORDERS);
+        PageRequest pageable = PageRequest.of(1, 2, Sort.by(ID_PROPERTY).ascending());
+        when(waiterOrderRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(first, second), pageable, TOTAL_ORDERS));
         when(orderPositionRepository.findByOrderIdIn(List.of(1L, 2L)))
                 .thenReturn(List.of(firstPosition, secondPosition, thirdPosition));
         when(waiterOrderMapper.toDto(first, List.of(firstPosition, thirdPosition))).thenReturn(firstDto);
@@ -226,8 +241,8 @@ class OrderServiceTest {
     void getAllShouldHandleOrderWithoutPositions() {
         WaiterOrder order = order(1L, OrderStatus.NEW);
         WaiterOrderResponseDto expected = response(order, List.of());
-        when(waiterOrderRepository.findAll(0, DEFAULT_PAGE_SIZE)).thenReturn(List.of(order));
-        when(waiterOrderRepository.count()).thenReturn(1L);
+        PageRequest pageable = PageRequest.of(0, DEFAULT_PAGE_SIZE, Sort.by(ID_PROPERTY).ascending());
+        when(waiterOrderRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(order), pageable, 1L));
         when(orderPositionRepository.findByOrderIdIn(List.of(1L))).thenReturn(List.of());
         when(waiterOrderMapper.toDto(order, List.of())).thenReturn(expected);
 
@@ -242,16 +257,15 @@ class OrderServiceTest {
      */
     @Test
     void getAllShouldReturnEmptyPageWhenStorageIsEmpty() {
-        when(waiterOrderRepository.findAll(0, DEFAULT_PAGE_SIZE)).thenReturn(List.of());
-        when(waiterOrderRepository.count()).thenReturn(0L);
-        when(orderPositionRepository.findByOrderIdIn(List.of())).thenReturn(List.of());
+        PageRequest pageable = PageRequest.of(0, DEFAULT_PAGE_SIZE, Sort.by(ID_PROPERTY).ascending());
+        when(waiterOrderRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0L));
 
         PageResponseDto<WaiterOrderResponseDto> result = service.getAll(0, DEFAULT_PAGE_SIZE);
 
         assertEquals(List.of(), result.content());
         assertEquals(0L, result.totalElements());
         assertEquals(0, result.totalPages());
-        verifyNoInteractions(waiterOrderMapper);
+        verifyNoInteractions(waiterOrderMapper, orderPositionRepository);
     }
 
     /**
@@ -259,9 +273,8 @@ class OrderServiceTest {
      */
     @Test
     void getAllShouldKeepTotalsWhenPageIsOutOfRange() {
-        when(waiterOrderRepository.findAll(OUT_OF_RANGE_PAGE, 2)).thenReturn(List.of());
-        when(waiterOrderRepository.count()).thenReturn(TOTAL_ORDERS);
-        when(orderPositionRepository.findByOrderIdIn(List.of())).thenReturn(List.of());
+        PageRequest pageable = PageRequest.of(OUT_OF_RANGE_PAGE, 2, Sort.by(ID_PROPERTY).ascending());
+        when(waiterOrderRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(), pageable, TOTAL_ORDERS));
 
         PageResponseDto<WaiterOrderResponseDto> result = service.getAll(OUT_OF_RANGE_PAGE, 2);
 
@@ -277,8 +290,9 @@ class OrderServiceTest {
     void getByStatusShouldUseFilteredPageAndCount() {
         WaiterOrder order = order(1L, OrderStatus.READY);
         WaiterOrderResponseDto expected = response(order, List.of());
-        when(waiterOrderRepository.findByStatus(OrderStatus.READY, 1, 2)).thenReturn(List.of(order));
-        when(waiterOrderRepository.countByStatus(OrderStatus.READY)).thenReturn(MATCHING_ORDER_COUNT);
+        PageRequest pageable = PageRequest.of(1, 2, Sort.by(ID_PROPERTY).ascending());
+        when(waiterOrderRepository.findByStatus(OrderStatus.READY, pageable))
+                .thenReturn(new PageImpl<>(List.of(order), pageable, MATCHING_ORDER_COUNT));
         when(orderPositionRepository.findByOrderIdIn(List.of(1L))).thenReturn(List.of());
         when(waiterOrderMapper.toDto(order, List.of())).thenReturn(expected);
 
@@ -289,7 +303,7 @@ class OrderServiceTest {
         assertEquals(2, result.size());
         assertEquals(MATCHING_ORDER_COUNT, result.totalElements());
         assertEquals(2, result.totalPages());
-        verify(waiterOrderRepository, never()).findAll(1, 2);
+        verify(waiterOrderRepository, never()).findAll(any(PageRequest.class));
         verify(waiterOrderRepository, never()).count();
     }
 
@@ -339,10 +353,13 @@ class OrderServiceTest {
     }
 
     /**
-     * Проверяет передачу названий кухне и сохранение всех позиций заказа.
+     * Проверяет связи, передачу блюд кухне и счётчик при подтверждении или откате транзакции.
+     *
+     * @param commit подтверждается ли транзакция
      */
-    @Test
-    void createShouldSendDishNamesAndSaveAllPositions() {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void createShouldCountSavedOrderOnlyAfterCommit(boolean commit) {
         OrderPositionRequestDto first = new OrderPositionRequestDto(SOUP_MENU_ID, 2L);
         OrderPositionRequestDto second = new OrderPositionRequestDto(SALAD_MENU_ID, 1L);
         OrderPositionRequestDto third = new OrderPositionRequestDto(SOUP_MENU_ID, ADDITIONAL_PORTIONS);
@@ -353,37 +370,55 @@ class OrderServiceTest {
                 new DishCheckRequestDto(SOUP_NAME, 2L),
                 new DishCheckRequestDto("Салат", 1L),
                 new DishCheckRequestDto(SOUP_NAME, ADDITIONAL_PORTIONS)));
-        WaiterOrder order = new WaiterOrder(null, null, null, WAITER_ID, TABLE_NO);
+        WaiterOrder order = new WaiterOrder(null, null, null, null, TABLE_NO);
         WaiterOrder savedOrder = new WaiterOrder(SAVED_ORDER_ID, OrderStatus.NEW,
-                OffsetDateTime.parse("2026-12-01T10:00:00+03:00"), WAITER_ID, TABLE_NO);
-        OrderPosition firstPosition = new OrderPosition(null, 2L, SOUP_MENU_ID, SAVED_ORDER_ID);
-        OrderPosition secondPosition = new OrderPosition(null, 1L, SALAD_MENU_ID, SAVED_ORDER_ID);
-        OrderPosition thirdPosition = new OrderPosition(null, ADDITIONAL_PORTIONS, SOUP_MENU_ID, SAVED_ORDER_ID);
+                CREATED_AT, waiter(), TABLE_NO);
+        OrderPosition firstPosition = position(null, 2L, SOUP_MENU_ID, SAVED_ORDER_ID);
+        OrderPosition secondPosition = position(null, 1L, SALAD_MENU_ID, SAVED_ORDER_ID);
+        OrderPosition thirdPosition = position(null, ADDITIONAL_PORTIONS, SOUP_MENU_ID, SAVED_ORDER_ID);
         List<OrderPosition> positions = List.of(firstPosition, secondPosition, thirdPosition);
         List<OrderPosition> savedPositions = List.of(
-                new OrderPosition(1L, 2L, SOUP_MENU_ID, SAVED_ORDER_ID),
-                new OrderPosition(2L, 1L, SALAD_MENU_ID, SAVED_ORDER_ID),
-                new OrderPosition(THIRD_SAVED_POSITION_ID, ADDITIONAL_PORTIONS, SOUP_MENU_ID, SAVED_ORDER_ID));
+                position(1L, 2L, SOUP_MENU_ID, SAVED_ORDER_ID),
+                position(2L, 1L, SALAD_MENU_ID, SAVED_ORDER_ID),
+                position(THIRD_SAVED_POSITION_ID, ADDITIONAL_PORTIONS, SOUP_MENU_ID, SAVED_ORDER_ID));
         WaiterOrderResponseDto expected = response(savedOrder, List.of(
                 new OrderPositionResponseDto(1L, SOUP_MENU_ID, 2L),
                 new OrderPositionResponseDto(2L, SALAD_MENU_ID, 1L),
                 new OrderPositionResponseDto(THIRD_SAVED_POSITION_ID, SOUP_MENU_ID, ADDITIONAL_PORTIONS)));
+        when(waiterAccountRepository.findById(WAITER_ID)).thenReturn(Optional.of(waiter()));
         when(menuRepository.findAllById(List.of(SOUP_MENU_ID, SALAD_MENU_ID))).thenReturn(List.of(salad, soup));
         when(kitchenClient.checkOrder(kitchenRequest)).thenReturn(new KitchenCheckResponseDto(true));
         when(waiterOrderMapper.toEntity(request)).thenReturn(order);
         when(waiterOrderRepository.save(order)).thenReturn(savedOrder);
-        when(orderPositionMapper.toEntity(first, SAVED_ORDER_ID)).thenReturn(firstPosition);
-        when(orderPositionMapper.toEntity(second, SAVED_ORDER_ID)).thenReturn(secondPosition);
-        when(orderPositionMapper.toEntity(third, SAVED_ORDER_ID)).thenReturn(thirdPosition);
+        when(orderPositionMapper.toEntity(first)).thenReturn(firstPosition);
+        when(orderPositionMapper.toEntity(second)).thenReturn(secondPosition);
+        when(orderPositionMapper.toEntity(third)).thenReturn(thirdPosition);
         when(orderPositionRepository.saveAll(positions)).thenReturn(savedPositions);
         when(waiterOrderMapper.toDto(savedOrder, savedPositions)).thenReturn(expected);
 
-        WaiterOrderResponseDto result = service.create(request);
-
-        assertEquals(1.0, meterRegistry.get("restaurant.orders.successful").counter().count());
+        WaiterOrderResponseDto result;
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            result = service.create(request);
+            verifyNoInteractions(meterRegistry);
+            if (commit) {
+                TransactionSynchronizationUtils.triggerAfterCommit();
+                assertEquals(1.0, meterRegistry.get("restaurant.orders.successful").counter().count());
+            } else {
+                TransactionSynchronizationUtils.triggerAfterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
+                verifyNoInteractions(meterRegistry);
+            }
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
         assertEquals(expected, result);
         assertEquals(OrderStatus.NEW, order.getStatus());
         assertNotNull(order.getCreateDttm());
+        assertEquals(WAITER_ID, order.getWaiter().getId());
+        assertSame(soup, firstPosition.getMenu());
+        assertSame(salad, secondPosition.getMenu());
+        assertSame(soup, thirdPosition.getMenu());
+        positions.forEach(position -> assertSame(savedOrder, position.getOrder()));
         verify(kitchenClient).checkOrder(kitchenRequest);
         verify(menuRepository).findAllById(List.of(SOUP_MENU_ID, SALAD_MENU_ID));
         verify(menuRepository, never()).findById(any());
@@ -400,6 +435,7 @@ class OrderServiceTest {
                 new OrderPositionRequestDto(SOUP_MENU_ID, 2L),
                 new OrderPositionRequestDto(SALAD_MENU_ID, 1L)));
         Menu menu = new Menu(SOUP_MENU_ID, SOUP_NAME, SOUP_COST);
+        when(waiterAccountRepository.findById(WAITER_ID)).thenReturn(Optional.of(waiter()));
         when(menuRepository.findAllById(List.of(SOUP_MENU_ID, SALAD_MENU_ID))).thenReturn(List.of(menu));
 
         assertThrows(MenuNotFoundException.class, () -> service.create(request));
@@ -419,6 +455,7 @@ class OrderServiceTest {
         Menu menu = new Menu(SOUP_MENU_ID, SOUP_NAME, SOUP_COST);
         KitchenCheckRequestDto kitchenRequest = new KitchenCheckRequestDto(
                 List.of(new DishCheckRequestDto(SOUP_NAME, 2L)));
+        when(waiterAccountRepository.findById(WAITER_ID)).thenReturn(Optional.of(waiter()));
         when(menuRepository.findAllById(List.of(SOUP_MENU_ID))).thenReturn(List.of(menu));
         when(kitchenClient.checkOrder(kitchenRequest)).thenReturn(new KitchenCheckResponseDto(false));
 
@@ -440,6 +477,7 @@ class OrderServiceTest {
         KitchenCheckRequestDto kitchenRequest = new KitchenCheckRequestDto(
                 List.of(new DishCheckRequestDto(SOUP_NAME, 2L)));
         FeignException error = mock(FeignException.class);
+        when(waiterAccountRepository.findById(WAITER_ID)).thenReturn(Optional.of(waiter()));
         when(menuRepository.findAllById(List.of(SOUP_MENU_ID))).thenReturn(List.of(menu));
         when(kitchenClient.checkOrder(kitchenRequest)).thenThrow(error);
 
@@ -451,13 +489,38 @@ class OrderServiceTest {
                 waiterOrderMapper, orderPositionMapper);
     }
 
+    /**
+     * Проверяет отказ до вызова кухни и сохранения заказа при отсутствии официанта.
+     */
+    @Test
+    void createShouldRejectMissingWaiter() {
+        WaiterOrderRequestDto request = new WaiterOrderRequestDto(WAITER_ID, TABLE_NO,
+                List.of(new OrderPositionRequestDto(SOUP_MENU_ID, 1L)));
+        when(menuRepository.findAllById(List.of(SOUP_MENU_ID))).thenReturn(List.of());
+        when(waiterAccountRepository.findById(WAITER_ID)).thenReturn(Optional.empty());
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> service.create(request));
+
+        assertEquals("Официант с id = " + WAITER_ID + " не найден", error.getMessage());
+        verifyNoInteractions(kitchenClient, waiterOrderRepository, orderPositionRepository, meterRegistry);
+    }
+
+    private WaiterAccount waiter() {
+        return new WaiterAccount(WAITER_ID, "Иван", CREATED_AT);
+    }
+
+    private OrderPosition position(Long id, Long quantity, Long menuId, Long orderId) {
+        Menu menu = new Menu(menuId, SOUP_NAME, SOUP_COST);
+        return new OrderPosition(id, quantity, menu, order(orderId, OrderStatus.NEW));
+    }
+
     private WaiterOrder order(Long id, OrderStatus status) {
         return new WaiterOrder(id, status,
-                OffsetDateTime.parse("2026-12-01T10:00:00+03:00"), WAITER_ID, TABLE_NO);
+                CREATED_AT, waiter(), TABLE_NO);
     }
 
     private WaiterOrderResponseDto response(WaiterOrder order, List<OrderPositionResponseDto> positions) {
         return new WaiterOrderResponseDto(order.getId(), order.getStatus(), order.getCreateDttm(),
-                order.getWaiterId(), order.getTableNo(), positions);
+                order.getWaiter().getId(), order.getTableNo(), positions);
     }
 }

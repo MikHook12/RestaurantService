@@ -32,4 +32,17 @@ public interface DishMapper {
     @Mapping(target = "balance", ignore = true)
     @Mapping(target = "shortName", ignore = true)
     void updateEntity(@MappingTarget Dish dish, DishUpdateRequestDto request);
+
+    /**
+     * Преобразует XML-модель в DTO создания блюда.
+     */
+    @Mapping(target = "dishComposition", source = "composition")
+    DishRequestDto toRequestDish(ru.liga.restaurant.kitchen.xml.Dish dish);
+
+    /**
+     * Преобразует DTO ответа в XML-модель блюда.
+     */
+    @Mapping(target = "composition", source = "dishComposition")
+    ru.liga.restaurant.kitchen.xml.Dish toXmlDish(DishResponseDto dto);
+
 }

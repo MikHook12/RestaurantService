@@ -15,4 +15,12 @@
             file="changes/002-create-tables.xml"
             relativeToChangelogFile="true"/>
 
+    <include
+            file="changes/003-add-identity.xml"
+            relativeToChangelogFile="true"/>
+
+    <include
+            file="changes/004-add-demo-waiters.xml"
+            relativeToChangelogFile="true"/>
+
 </databaseChangeLog>
