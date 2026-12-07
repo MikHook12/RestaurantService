@@ -118,15 +118,22 @@ public class DishService {
      */
     @Transactional
     public DishResponseDto createDishFromXml(String xml) {
+        log.debug("Создание блюда из XML");
         var dish = xmlService.fromXml(xml);
         DishRequestDto dishRequestDto = mapper.toRequestDish(dish);
         return createDish(dishRequestDto);
     }
 
+    /**
+     * Возвращает XML-документ блюда по ID.
+     */
     @Transactional(readOnly = true)
-    public String getDishXmlById(Long id){
+    public String getDishXmlById(Long id) {
+        log.debug("Получение блюда в формате XML: dishId={}", id);
         DishResponseDto response = getDishInfo(id);
         var dish = mapper.toXmlDish(response);
-        return xmlService.toXml(dish);
+        String xml = xmlService.toXml(dish);
+        log.debug("XML-документ блюда сформирован: dishId={}", id);
+        return xml;
     }
 }
