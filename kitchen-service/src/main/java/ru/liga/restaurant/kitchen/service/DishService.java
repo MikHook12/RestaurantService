@@ -28,6 +28,7 @@ public class DishService {
 
     private final DishMapper mapper;
     private final DishRepository repository;
+    private final DishXmlService xmlService;
 
     /**
      * Создаёт блюдо.
@@ -110,5 +111,15 @@ public class DishService {
             throw new DishNotFoundException(id);
         }
         return dish;
+    }
+
+    /**
+     * Создаёт блюдо из XML-документа.
+     */
+    @Transactional
+    public DishResponseDto createDishFromXml(String xml) {
+        var dish = xmlService.fromXml(xml);
+        DishRequestDto dishRequestDto = mapper.toRequestDish(dish);
+        return createDish(dishRequestDto);
     }
 }

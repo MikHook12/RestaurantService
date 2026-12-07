@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,6 +32,7 @@ import ru.liga.restaurant.kitchen.service.DishService;
 public class DishRestController {
 
     private final DishService service;
+
 
     /**
      * Создаёт блюдо.
@@ -77,5 +79,15 @@ public class DishRestController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         service.delete(id);
+    }
+
+    /**
+     * Создаёт блюдо из XML-документа.
+     */
+    @PostMapping(value = "/xml", consumes = MediaType.APPLICATION_XML_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public DishResponseDto createFromXml(@RequestBody String xml) {
+        return service.createDishFromXml(xml);
     }
 }
