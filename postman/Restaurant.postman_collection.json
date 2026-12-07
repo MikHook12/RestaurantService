@@ -796,7 +796,7 @@
     },
     {
       "name": "06. XML блюд",
-      "description": "Запускайте по порядку. Создание сохраняет ID в xmlDishId для следующего GET. Сервис кухни должен быть запущен, миграции применены. Созданное блюдо остаётся в БД для повторного ручного GET. Проверки XML-ответа разбирают документ, но не заменяют серверную XSD-валидацию.",
+      "description": "Запускайте по порядку. Создание сохраняет ID в xmlDishId для следующего GET. Сервис кухни должен быть запущен, миграции применены. Созданное блюдо остаётся в БД для повторного ручного GET. Проверки XML-ответа разбирают документ, но не заменяют серверную XSD-валидацию. Успешный GET возвращает XML, ошибки возвращаются в JSON. В GET-запросах Accept разрешает оба формата.",
       "item": [
         {
           "name": "Создать блюдо из XML",
@@ -865,7 +865,12 @@
           "name": "Получить созданное блюдо в XML",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/xml, application/json"
+              }
+            ],
             "url": {
               "raw": "{{kitchenBaseUrl}}/api/v1/dishes/{{xmlDishId}}/xml",
               "host": [
@@ -1026,7 +1031,12 @@
           "name": "Получить XML несуществующего блюда",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/xml, application/json"
+              }
+            ],
             "url": {
               "raw": "{{kitchenBaseUrl}}/api/v1/dishes/{{missingId}}/xml",
               "host": [

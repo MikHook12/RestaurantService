@@ -87,4 +87,5 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest()
                 .body(new ErrorResponseDto(HttpStatus.BAD_REQUEST.value(), message));
     }
+
 }

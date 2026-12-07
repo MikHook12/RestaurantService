@@ -1,4 +1,4 @@
-# Restaurant — ДЗ №6. Углубление в БД
+# Restaurant — ДЗ №7. XML, XSD и JAXB
 
 Учебный проект стажировки «Лига цифровой экономики». Два Spring Boot сервиса:
 официант управляет меню и заказами, кухня хранит информацию о блюдах и проверяет
@@ -10,8 +10,14 @@
 управляет Liquibase; Hibernate только проверяет её соответствие сущностям
 (`spring.jpa.hibernate.ddl-auto: validate`).
 
+Кухня также принимает блюда в XML и возвращает XML по ID. Структура документа
+описана в XSD; JAXB преобразует документы в Java-объекты и обратно.
+
 ## Что реализовано
 
+- Создание блюда из XML и получение XML блюда по ID.
+- Проверка входящего и исходящего XML по XSD, генерация JAXB-классов при сборке.
+- Информативные ошибки XML в JSON с HTTP-статусом `400`.
 - Существующие REST API меню, заказов и блюд переведены на PostgreSQL.
 - Spring Data JPA и Hibernate в `waiter-service`, MyBatis с XML-запросами в `kitchen-service`.
 - Генерация ID средствами PostgreSQL, настроенная миграциями Liquibase.
@@ -29,7 +35,8 @@
 Технологии: Java 21, Spring Boot 4.1.2, Spring Cloud OpenFeign, Maven,
 Spring Data JPA, Hibernate, MyBatis Spring Boot Starter 4.0.0, Lombok,
 MapStruct 1.6.3, springdoc-openapi 3.2.1, PostgreSQL 16, Liquibase,
-JUnit 5, Mockito, Testcontainers, JaCoCo, Checkstyle, Actuator и Micrometer.
+Jakarta XML Binding (JAXB), Spring OXM, JUnit 5, Mockito, Testcontainers,
+JaCoCo, Checkstyle, Actuator и Micrometer.
 Версии Spring Cloud, springdoc, MapStruct и MyBatis Starter управляются в модуле `bom`.
 Совместимость springdoc с Spring Boot указана в [официальной документации](https://springdoc.org/#what-is-the-compatibility-matrix-of-springdoc-openapi-with-spring-boot).
 
@@ -44,7 +51,7 @@ JUnit 5, Mockito, Testcontainers, JaCoCo, Checkstyle, Actuator и Micrometer.
 
 В каждом сервисе контроллер принимает HTTP-запросы, сервис выполняет бизнес-логику,
 репозиторий обращается к PostgreSQL, а MapStruct преобразует объекты и DTO.
-DTO объявлены через `record`. Настройки OpenAPI находятся в `config/OpenApiConfig`.
+DTO запросов и JSON-ответов объявлены через `record`. Настройки OpenAPI находятся в `config/OpenApiConfig`.
 
 В `waiter-service` репозитории наследуют `JpaRepository`, сущности описаны
 аннотациями JPA. Страницы и фильтр по статусу обрабатываются в БД. Позиции для
@@ -212,9 +219,104 @@ URL кухни задаётся через `KITCHEN_SERVICE_URL`: по умол�
 - `PUT /api/v1/dishes/{id}` — изменить состав и время приготовления.
 - `DELETE /api/v1/dishes/{id}` — удалить блюдо.
 - `POST /api/v1/dishes/check` — проверить возможность приготовления.
+- `POST /api/v1/dishes/xml` — создать блюдо из XML, ответ с ID в JSON.
+- `GET /api/v1/dishes/{id}/xml` — получить XML блюда.
 
 Пагинация начинается со страницы 0, размер страницы должен быть больше 0.
 Ответ содержит `content`, `page`, `size`, `totalElements`, `totalPages`.
+
+## XML API кухни
+
+Схема находится в `kitchen-service/src/main/resources/schema/dish.xsd`.
+В ней описан корневой элемент `dish` и обязательные поля в указанном порядке:
+
+| Поле XML | Тип и ограничения |
+| --- | --- |
+| `shortName` | Непустая строка, пробелы по краям удаляются |
+| `balance` | Целое число в диапазоне `long`, не меньше 0 |
+| `composition` | Непустая строка, пробелы по краям удаляются |
+| `cookingTime` | Целое число в диапазоне `int`, не меньше 1, в минутах |
+
+Для строк используется тип `nonBlankString` на основе `xs:token` с минимальной
+длиной 1. Пустая строка или строка только из XML-пробелов не проходит проверку.
+Тип `xs:token` также сворачивает последовательности пробельных символов в один пробел.
+ID в документе не передаётся: при создании его назначает PostgreSQL.
+
+### Генерация классов
+
+В `kitchen-service/pom.xml` настроен `org.jvnet.jaxb:jaxb-maven-plugin:4.0.8`.
+На фазе `generate-sources` он читает XSD и создаёт `Dish` и `ObjectFactory`
+в пакете `ru.liga.restaurant.kitchen.xml`. Генерация выполняется автоматически
+при `compile`, `verify` и `install`. Отдельный запуск:
+
+```bash
+mvn -pl kitchen-service -am generate-sources
+```
+
+Результат находится в `kitchen-service/target/generated-sources/xjc/`.
+Сгенерированные файлы не редактируются вручную и не добавляются в Git.
+После изменения схемы нужно повторить сборку и перезапустить приложение.
+При запуске через Docker требуется пересобрать JAR и образ приложения:
+
+```bash
+mvn clean install
+docker compose up -d --build kitchen-service
+```
+
+`xml.Dish` описывает XML-документ; `entity.Dish` используется для работы с БД.
+`DishMapper` преобразует XML-модель в `DishRequestDto` и `DishResponseDto`
+обратно в XML-модель. Поле `composition` сопоставляется с `dishComposition`.
+`OxmConfig` создаёт `Jaxb2Marshaller` и подключает XSD для проверки документов.
+`DishXmlService` выполняет преобразования, а `DishService` сохраняет и получает
+блюда через существующий MyBatis-репозиторий. Обмен официанта с кухней через
+Feign продолжает использовать JSON.
+
+### Создание блюда из XML
+
+Приложение кухни и его БД должны быть запущены, миграции применены.
+Отправь документ с `Content-Type: application/xml`. Успешный ответ —
+`201 Created` и JSON с данными созданного блюда, включая `id`:
+
+```bash
+curl -i -X POST 'http://localhost:28080/api/v1/dishes/xml' \
+  -H 'Content-Type: application/xml' \
+  -H 'Accept: application/json' \
+  --data-binary @- <<'XML'
+<dish>
+    <shortName>Борщ XML</shortName>
+    <balance>10</balance>
+    <composition>Свёкла, капуста</composition>
+    <cookingTime>30</cookingTime>
+</dish>
+XML
+```
+
+### Получение XML по ID и ошибки
+
+В адресе следующего запроса замени `1` на `id` из ответа создания:
+
+```bash
+curl -i 'http://localhost:28080/api/v1/dishes/1/xml' \
+  -H 'Accept: application/xml, application/json'
+```
+
+Блюдо найдено — `200 OK`, `Content-Type: application/xml` и XML-документ,
+соответствующий XSD. Блюда нет — `404 Not Found` и JSON ошибки.
+
+Клиент разрешает оба формата в `Accept`: данные блюда возвращаются в XML,
+ошибки — в JSON. Для XML GET не указывай только `Accept: application/xml`:
+API не предусматривает XML-представление ошибок.
+
+XML с отрицательным остатком, нулевым временем, пустыми строками, пропущенным
+обязательным элементом, неверным порядком или повреждённой структурой отклоняется
+до сохранения блюда. Ответ — `400 Bad Request` с JSON:
+
+```json
+{
+  "status": 400,
+  "message": "Некорректный XML блюда: документ должен соответствовать XSD-схеме. Причина: ..."
+}
+```
 
 ## Подготовка официанта
 
@@ -288,7 +390,7 @@ docker compose exec -T waiter-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POST
 коллекции `waiterId` пока указан числом `1`: замени его на реальный ID официанта,
 если он отличается. После подготовки можно выполнить коллекцию через `Run collection`.
 
-В коллекции 22 примера запросов. ID сохраняются автоматически: в запросах
+В коллекции 27 примеров запросов: 22 прежних REST-запроса и 5 XML-сценариев. ID сохраняются автоматически: в запросах
 создания на вкладке `Scripts → Post-response` используется одна строка:
 
 ```javascript
@@ -299,11 +401,24 @@ pm.collectionVariables.set("dishId", pm.response.json().id);
 только в адресах CRUD кухни. Для проверки приготовления передаётся название
 `{{dishName}}`, сохранённое из `shortName` созданного блюда.
 В описании каждого запроса указан ожидаемый HTTP-код; проверь его и тело ответа
-после нажатия `Send`. Автоматические проверки ответов в коллекцию не добавлены.
+после нажатия `Send`. Для пяти XML-запросов добавлены автоматические проверки
+статусов и содержимого ответов на вкладке `Scripts → Post-response`.
 
 В папке `04. Удаление` создаются отдельные записи, чтобы показать успешное
 удаление. В `05. Ошибки` есть примеры некорректного меню, отсутствующего заказа
 и заказа без позиций. Каждый запуск создаёт новые записи в PostgreSQL.
+
+Папка `06. XML блюд` запускается отдельно по порядку при работающей кухне:
+
+1. Создать блюдо из XML — `201`, ID сохраняется в `xmlDishId`.
+2. Получить созданное блюдо в XML — `200`, проверяются значения XML-элементов.
+3. Передать отрицательный остаток — `400`.
+4. Передать XML без обязательного названия — `400`.
+5. Запросить XML несуществующего блюда — `404` с JSON ошибки.
+
+Переменная `xmlDishId` не перезаписывает `dishId` старых запросов. Заголовки
+`Content-Type` и `Accept` уже настроены. После обновления файла коллекции
+повторно импортируй его в Postman. Созданные блюда остаются в БД.
 
 ## Валидация и ошибки
 
@@ -373,10 +488,10 @@ mvn test -Dtest=MenuServiceTest,OrderServiceTest,DishServiceTest -Dsurefire.fail
 - `waiter-service/target/site/jacoco/index.html`.
 - `kitchen-service/target/site/jacoco/index.html`.
 
-На последней полной проверке прошли все 60 тестов: 39 в `waiter-service` и 21 в
-`kitchen-service`. Покрытие строк JaCoCo: `waiter-service` — 76,5%, `kitchen-service` —
-92,2%, суммарно по двум модулям — 80,6%. Значения относятся к этому набору тестов
-и могут измениться при доработке кода. Автоматический порог покрытия в Maven не настроен.
+Набор включает 60 тестов: 39 в `waiter-service` и 21 в `kitchen-service`.
+XML-сценарии проверяются через папку `06. XML блюд` в Postman.
+Текущее покрытие смотри в отчётах JaCoCo после сборки: при добавлении XML-кода
+оно изменяется. Автоматический порог покрытия в Maven не настроен.
 
 ## Checkstyle
 
@@ -439,9 +554,11 @@ restaurant_orders_successful_total 1.0
 ## Логирование
 
 - `INFO` — создание, изменение и удаление записей, создание заказа и смена его статуса.
-- `WARN` — отказ кухни, отсутствие блюда, недостаток порций и попытка удалить используемое меню.
+- `WARN` — отклонение некорректного XML, отказ кухни, отсутствие блюда,
+  недостаток порций и попытка удалить используемое меню.
 - `ERROR` — ошибка обращения к кухне через Feign.
-- `DEBUG` — диагностические сообщения, поиск заказа и результат проверки кухни.
+- `DEBUG` — создание блюда из XML, получение и формирование XML по ID,
+  поиск заказа и результат проверки кухни.
 
 Общий уровень — `INFO`, для пакетов приложения включён `DEBUG`.
 Настройки находятся в `application.yml` каждого сервиса.
