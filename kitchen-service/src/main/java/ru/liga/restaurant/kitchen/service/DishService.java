@@ -115,7 +115,6 @@ public class DishService {
     /**
      * Создаёт блюдо из XML-документа.
      */
-    @Transactional
     public DishResponseDto createDishFromXml(String xml) {
         log.debug("Создание блюда из XML");
         var dish = xmlService.fromXml(xml);
@@ -126,7 +125,6 @@ public class DishService {
     /**
      * Возвращает XML-документ блюда по ID.
      */
-    @Transactional(readOnly = true)
     public String getDishXmlById(Long id) {
         log.debug("Получение блюда в формате XML: dishId={}", id);
         DishResponseDto response = getDishInfo(id);

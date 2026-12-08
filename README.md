@@ -57,7 +57,11 @@ DTO запросов и JSON-ответов объявлены через `recor
 аннотациями JPA. Страницы и фильтр по статусу обрабатываются в БД. Позиции для
 всех заказов страницы загружаются одним запросом и группируются в сервисе.
 
-В `kitchen-service` интерфейс `DishRepository` помечен аннотацией MyBatis `@Mapper`.
+В `kitchen-service` интерфейс `DishRepository` подключается через `@MapperScan`
+в `MyBatisRepositoryConfig`. По умолчанию используется MyBatis и PostgreSQL.
+Для хранения в памяти укажи `kitchen.repository.type: memory` в `application.yml`
+и перезапусти приложение. Spring выберет `DishRepositoryImpl`; данные этой
+реализации исчезают после перезапуска. Значение `mybatis` возвращает хранение в БД.
 SQL-запросы и сопоставление колонок с полями находятся в
 `kitchen-service/src/main/resources/ru/liga/restaurant/kitchen/repository/DishRepository.xml`.
 XML и Java-интерфейс имеют одинаковый путь относительно корней `resources` и `java`.
@@ -458,14 +462,14 @@ mvn clean verify
 
 Unit-тесты используют JUnit 5 и Mockito. Они проверяют `MenuService`, `OrderService`
 и `DishService`: создание, получение, изменение и удаление данных, пагинацию,
-фильтрацию, проверку кухни и обработку ошибок. Также проверяется регистрация
-увеличения счётчика после подтверждения транзакции и отсутствие прибавки при отказе
-или событии отката транзакции.
+фильтрацию, проверку кухни и обработку ошибок. Тесты `OrderServiceFacade`
+проверяют увеличение счётчика после успешного возврата из `OrderService.create()`
+и отсутствие прибавки при исключении из этого метода.
 
 Только unit-тесты сервисов можно запустить без Docker:
 
 ```bash
-mvn test -Dtest=MenuServiceTest,OrderServiceTest,DishServiceTest -Dsurefire.failIfNoSpecifiedTests=false
+mvn test -Dtest=MenuServiceTest,OrderServiceTest,OrderServiceFacadeTest,DishServiceTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 Интеграционные тесты используют `@SpringBootTest`, MockMvc и Testcontainers.
@@ -492,7 +496,7 @@ mvn test -Dtest=MenuServiceTest,OrderServiceTest,DishServiceTest -Dsurefire.fail
 - `waiter-service/target/site/jacoco/index.html`.
 - `kitchen-service/target/site/jacoco/index.html`.
 
-Набор включает 60 тестов: 39 в `waiter-service` и 21 в `kitchen-service`.
+Набор включает 62 теста: 40 в `waiter-service` и 22 в `kitchen-service`.
 XML-сценарии проверяются через папку `06. XML блюд` в Postman.
 Текущее покрытие смотри в отчётах JaCoCo после сборки: при добавлении XML-кода
 оно изменяется. Автоматический порог покрытия в Maven не настроен.
@@ -539,8 +543,10 @@ curl http://localhost:28080/actuator/prometheus
 restaurant_orders_successful_total
 ```
 
-Она увеличивается на 1 после успешного подтверждения транзакции сохранения заказа
-и всех его позиций через обработчик `afterCommit()`. Количество блюд и порций
+Она увеличивается на 1 в `OrderServiceFacade` после успешного возврата из
+транзакционного `OrderService.create()`. При обычном вызове из контроллера
+коммит заказа и его позиций уже завершён к этому моменту. Счётчик увеличивает
+отдельный `WaiterServiceMetricService`. Количество блюд и порций
 не влияет на прибавку. Отказ кухни, отсутствие меню или официанта и откат транзакции
 не увеличивают счётчик.
 
