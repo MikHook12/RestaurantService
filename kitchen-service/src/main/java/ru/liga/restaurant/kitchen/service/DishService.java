@@ -44,7 +44,8 @@ public class DishService {
      * Возвращает информацию о блюде.
      */
     public DishResponseDto getDishInfo(Long id) {
-        return mapper.toDto(getDish(id));
+        Dish dish = getDish(id);
+        return mapper.toDto(dish);
     }
 
     /**
@@ -100,7 +101,7 @@ public class DishService {
     }
 
     private Dish getDish(Long id) {
-       Dish dish = repository.findById(id);
+        Dish dish = repository.findById(id);
         if (dish == null) {
             throw new DishNotFoundException(id);
         }
