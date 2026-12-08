@@ -8,23 +8,13 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import ru.liga.restaurant.waiter.client.KitchenClient;
-import ru.liga.restaurant.waiter.dto.request.DishCheckRequestDto;
-import ru.liga.restaurant.waiter.dto.request.KitchenCheckRequestDto;
-import ru.liga.restaurant.waiter.dto.request.OrderPositionRequestDto;
-import ru.liga.restaurant.waiter.dto.request.UpdateOrderStatusRequestDto;
-import ru.liga.restaurant.waiter.dto.request.WaiterOrderRequestDto;
+import ru.liga.restaurant.waiter.dto.request.*;
 import ru.liga.restaurant.waiter.dto.response.KitchenCheckResponseDto;
 import ru.liga.restaurant.waiter.dto.response.OrderStatusResponseDto;
 import ru.liga.restaurant.waiter.dto.response.PageResponseDto;
 import ru.liga.restaurant.waiter.dto.response.WaiterOrderResponseDto;
-import ru.liga.restaurant.waiter.entity.Menu;
-import ru.liga.restaurant.waiter.entity.OrderPosition;
-import ru.liga.restaurant.waiter.entity.OrderStatus;
-import ru.liga.restaurant.waiter.entity.WaiterAccount;
-import ru.liga.restaurant.waiter.entity.WaiterOrder;
+import ru.liga.restaurant.waiter.entity.*;
 import ru.liga.restaurant.waiter.exception.MenuNotFoundException;
 import ru.liga.restaurant.waiter.exception.OrderNotFoundException;
 import ru.liga.restaurant.waiter.mapper.OrderPositionMapper;
@@ -55,7 +45,6 @@ public class OrderService {
     private final WaiterOrderRepository waiterOrderRepository;
     private final MenuRepository menuRepository;
     private final KitchenClient kitchenClient;
-    private final MeterRegistry meterRegistry;
     private final WaiterAccountRepository waiterAccountRepository;
 
     /**
@@ -212,19 +201,10 @@ public class OrderService {
                 .toList();
 
         List<OrderPosition> savedPositions = orderPositionRepository.saveAll(positions);
-        incrementOrderCounterAfterCommit();
+
         log.info("Заказ создан: orderId={}, waiterId={}", savedOrder.getId(), savedOrder.getWaiter().getId());
         return waiterOrderMapper.toDto(savedOrder, savedPositions);
     }
 
-    private void incrementOrderCounterAfterCommit() {
-        TransactionSynchronizationManager.registerSynchronization(
-                new TransactionSynchronization() {
-                    @Override
-                    public void afterCommit() {
-                        meterRegistry.counter("restaurant.orders.successful").increment();
-                    }
-                }
-        );
-    }
+
 }
