@@ -41,29 +41,22 @@
     </delete>
 
     <select id="findByShortNameIn" resultMap="dishResultMap">
-        SELECT dish_id,
-            balance,
-            short_name,
-            dish_composition,
-            cooking_time
-        FROM kitchen.dish
-        <choose>
-            <when test="shortNames != null and !shortNames.isEmpty()">
-                WHERE short_name IN
-                <foreach collection="shortNames"
-                     item="name"
-                     open="("
-                     separator=","
-                     close=")">
-                    #{name}
-                </foreach>
-            </when>
-            <otherwise>
-                WHERE FALSE
-            </otherwise>
-        </choose>
-        ORDER BY dish_id
-    </select>
+    SELECT dish_id,
+        balance,
+        short_name,
+        dish_composition,
+        cooking_time
+    FROM kitchen.dish
+    WHERE short_name IN
+    <foreach collection="shortNames"
+             item="name"
+             open="("
+             separator=","
+             close=")">
+        #{name}
+    </foreach>
+    ORDER BY dish_id
+</select>
 
 
 </mapper>

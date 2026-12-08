@@ -79,6 +79,10 @@ public class DishService {
             quantities.merge(position.dishName(), position.quantity(), Long::sum);
         }
 
+        if (quantities.isEmpty()) {
+            return new KitchenCheckResponseDto(true);
+        }
+
         Map<String, Dish> dishesByName = new HashMap<>();
         for (Dish dish : repository.findByShortNameIn(quantities.keySet())) {
             dishesByName.putIfAbsent(dish.getShortName(), dish);
