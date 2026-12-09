@@ -1,16 +1,14 @@
 package ru.liga.restaurant.kitchen.repository;
 
 import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Mapper;
 import ru.liga.restaurant.kitchen.entity.Dish;
 
 import java.util.Collection;
 import java.util.List;
 
 /**
- * Хранение и поиск блюд в базе данных.
+ * Операции хранения и поиска блюд.
  */
-@Mapper
 public interface DishRepository {
 
     /**

@@ -36,3 +36,7 @@ management:
 mybatis:
   configuration:
     map-underscore-to-camel-case: true
+
+kitchen:
+  repository:
+    type: mybatis
