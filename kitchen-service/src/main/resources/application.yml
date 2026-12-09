@@ -7,6 +7,18 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME:${KITCHEN_DB_USER}}
     password: ${SPRING_DATASOURCE_PASSWORD:${KITCHEN_DB_PASSWORD}}
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: kitchen-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.LongDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+    listener:
+      ack-mode: record
+      concurrency: 1
+
 logging:
   file:
     name: ${LOG_FILE:logs/kitchen-service.log}
@@ -36,3 +48,7 @@ management:
 mybatis:
   configuration:
     map-underscore-to-camel-case: true
+
+app:
+  kafka:
+    orders-topic: kitchen.orders
