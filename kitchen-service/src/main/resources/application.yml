@@ -52,3 +52,7 @@ mybatis:
 app:
   kafka:
     orders-topic: kitchen.orders
+
+kitchen:
+  repository:
+    type: mybatis

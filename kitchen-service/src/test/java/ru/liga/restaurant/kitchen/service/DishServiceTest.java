@@ -57,6 +57,19 @@ class DishServiceTest {
     private DishService service;
 
     /**
+     * Проверяет отсутствие обращений к репозиторию при пустом списке позиций.
+     */
+    @Test
+    void checkOrderShouldSkipRepositoryWhenPositionsEmpty() {
+        KitchenCheckRequestDto request = new KitchenCheckRequestDto(List.of());
+
+        KitchenCheckResponseDto response = service.checkOrder(request);
+
+        assertTrue(response.canPrepare());
+        verifyNoInteractions(repository);
+    }
+
+    /**
      * Проверяет разрешение приготовления при достаточном остатке.
      */
     @Test

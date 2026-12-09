@@ -21,6 +21,7 @@ import ru.liga.restaurant.waiter.dto.response.PageResponseDto;
 import ru.liga.restaurant.waiter.dto.response.WaiterOrderResponseDto;
 import ru.liga.restaurant.waiter.entity.OrderStatus;
 import ru.liga.restaurant.waiter.service.OrderService;
+import ru.liga.restaurant.waiter.service.OrderServiceFacade;
 
 /**
  * Запросы для работы с заказами.
@@ -32,6 +33,7 @@ import ru.liga.restaurant.waiter.service.OrderService;
 public class OrderRestController {
 
     private final OrderService service;
+    private final OrderServiceFacade orderServiceFacade;
 
     /**
      * Возвращает страницу заказов.
@@ -71,8 +73,9 @@ public class OrderRestController {
     @Operation(summary = "Создать заказ")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public WaiterOrderResponseDto createOrder(@RequestBody @Valid WaiterOrderRequestDto request) {
-        return service.create(request);
+    public WaiterOrderResponseDto createOrder(
+            @RequestBody @Valid WaiterOrderRequestDto request) {
+        return orderServiceFacade.create(request);
     }
 
     /**

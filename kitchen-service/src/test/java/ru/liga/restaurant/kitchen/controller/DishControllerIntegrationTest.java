@@ -187,7 +187,6 @@ class DishControllerIntegrationTest {
 
         assertEquals(List.of(soup.getId()), repository.findByShortNameIn(List.of(SOUP_NAME)).stream()
                 .map(Dish::getId).toList());
-        assertTrue(repository.findByShortNameIn(List.of()).isEmpty());
 
         mockMvc.perform(post(DISH_PATH + "/check")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -200,5 +199,4 @@ class DishControllerIntegrationTest {
 
         assertEquals((long) DISH_BALANCE, repository.findById(soup.getId()).getBalance());
     }
-
 }
