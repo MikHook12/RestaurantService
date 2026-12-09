@@ -1,21 +1,14 @@
 package ru.liga.restaurant.waiter.service;
 
 import feign.FeignException;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.transaction.support.TransactionSynchronizationUtils;
 import ru.liga.restaurant.waiter.client.KitchenClient;
 import ru.liga.restaurant.waiter.dto.request.DishCheckRequestDto;
 import ru.liga.restaurant.waiter.dto.request.KitchenCheckRequestDto;
@@ -104,9 +97,6 @@ class OrderServiceTest {
 
     @Mock
     private WaiterAccountRepository waiterAccountRepository;
-
-    @Spy
-    private SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
 
     @InjectMocks
     private OrderService service;
@@ -353,13 +343,10 @@ class OrderServiceTest {
     }
 
     /**
-     * Проверяет связи, передачу блюд кухне и счётчик при подтверждении или откате транзакции.
-     *
-     * @param commit подтверждается ли транзакция
+     * Проверяет сохранение заказа с позициями и передачу блюд кухне.
      */
-    @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void createShouldCountSavedOrderOnlyAfterCommit(boolean commit) {
+    @Test
+    void createShouldSaveOrderWithPositions() {
         OrderPositionRequestDto first = new OrderPositionRequestDto(SOUP_MENU_ID, 2L);
         OrderPositionRequestDto second = new OrderPositionRequestDto(SALAD_MENU_ID, 1L);
         OrderPositionRequestDto third = new OrderPositionRequestDto(SOUP_MENU_ID, ADDITIONAL_PORTIONS);
@@ -396,21 +383,7 @@ class OrderServiceTest {
         when(orderPositionRepository.saveAll(positions)).thenReturn(savedPositions);
         when(waiterOrderMapper.toDto(savedOrder, savedPositions)).thenReturn(expected);
 
-        WaiterOrderResponseDto result;
-        TransactionSynchronizationManager.initSynchronization();
-        try {
-            result = service.create(request);
-            verifyNoInteractions(meterRegistry);
-            if (commit) {
-                TransactionSynchronizationUtils.triggerAfterCommit();
-                assertEquals(1.0, meterRegistry.get("restaurant.orders.successful").counter().count());
-            } else {
-                TransactionSynchronizationUtils.triggerAfterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
-                verifyNoInteractions(meterRegistry);
-            }
-        } finally {
-            TransactionSynchronizationManager.clearSynchronization();
-        }
+        WaiterOrderResponseDto result = service.create(request);
         assertEquals(expected, result);
         assertEquals(OrderStatus.NEW, order.getStatus());
         assertNotNull(order.getCreateDttm());
@@ -440,7 +413,6 @@ class OrderServiceTest {
 
         assertThrows(MenuNotFoundException.class, () -> service.create(request));
 
-        verifyNoInteractions(meterRegistry);
         verifyNoInteractions(kitchenClient, waiterOrderRepository, orderPositionRepository,
                 waiterOrderMapper, orderPositionMapper);
     }
@@ -461,7 +433,6 @@ class OrderServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.create(request));
 
-        verifyNoInteractions(meterRegistry);
         verifyNoInteractions(waiterOrderRepository, orderPositionRepository,
                 waiterOrderMapper, orderPositionMapper);
     }
@@ -484,7 +455,6 @@ class OrderServiceTest {
         FeignException thrown = assertThrows(FeignException.class, () -> service.create(request));
 
         assertSame(error, thrown);
-        verifyNoInteractions(meterRegistry);
         verifyNoInteractions(waiterOrderRepository, orderPositionRepository,
                 waiterOrderMapper, orderPositionMapper);
     }
@@ -502,7 +472,7 @@ class OrderServiceTest {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> service.create(request));
 
         assertEquals("Официант с id = " + WAITER_ID + " не найден", error.getMessage());
-        verifyNoInteractions(kitchenClient, waiterOrderRepository, orderPositionRepository, meterRegistry);
+        verifyNoInteractions(kitchenClient, waiterOrderRepository, orderPositionRepository);
     }
 
     private WaiterAccount waiter() {

@@ -3,7 +3,6 @@ package ru.liga.restaurant.kitchen.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import ru.liga.restaurant.kitchen.dto.request.DishCheckRequestDto;
 import ru.liga.restaurant.kitchen.dto.request.DishRequestDto;
 import ru.liga.restaurant.kitchen.dto.request.DishUpdateRequestDto;
@@ -34,7 +33,6 @@ public class DishService {
      * Создаёт блюдо.
      */
 
-    @Transactional
     public DishResponseDto createDish(DishRequestDto request) {
         Dish dish = mapper.toEntity(request);
         repository.insert(dish);
@@ -45,15 +43,14 @@ public class DishService {
     /**
      * Возвращает информацию о блюде.
      */
-    @Transactional(readOnly = true)
     public DishResponseDto getDishInfo(Long id) {
-        return mapper.toDto(getDish(id));
+        Dish dish = getDish(id);
+        return mapper.toDto(dish);
     }
 
     /**
      * Обновляет данные блюда.
      */
-    @Transactional
     public DishResponseDto updateDishInfo(Long id, DishUpdateRequestDto request) {
         Dish dish = getDish(id);
         mapper.updateEntity(dish, request);
@@ -66,7 +63,6 @@ public class DishService {
     /**
      * Удаляет блюдо по ID.
      */
-    @Transactional
     public void delete(Long id) {
         getDish(id);
         repository.deleteById(id);
@@ -76,12 +72,15 @@ public class DishService {
     /**
      * Проверяет суммарное количество порций по названиям блюд. Остатки не списывает.
      */
-    @Transactional(readOnly = true)
     public KitchenCheckResponseDto checkOrder(KitchenCheckRequestDto request) {
         Map<String, Long> quantities = new HashMap<>();
         for (DishCheckRequestDto position : request.positions()) {
             log.debug("Позиция = {}", position);
             quantities.merge(position.dishName(), position.quantity(), Long::sum);
+        }
+
+        if (quantities.isEmpty()) {
+            return new KitchenCheckResponseDto(true);
         }
 
         Map<String, Dish> dishesByName = new HashMap<>();
@@ -106,7 +105,7 @@ public class DishService {
     }
 
     private Dish getDish(Long id) {
-       Dish dish = repository.findById(id);
+        Dish dish = repository.findById(id);
         if (dish == null) {
             throw new DishNotFoundException(id);
         }
@@ -116,7 +115,6 @@ public class DishService {
     /**
      * Создаёт блюдо из XML-документа.
      */
-    @Transactional
     public DishResponseDto createDishFromXml(String xml) {
         log.debug("Создание блюда из XML");
         var dish = xmlService.fromXml(xml);
@@ -127,7 +125,6 @@ public class DishService {
     /**
      * Возвращает XML-документ блюда по ID.
      */
-    @Transactional(readOnly = true)
     public String getDishXmlById(Long id) {
         log.debug("Получение блюда в формате XML: dishId={}", id);
         DishResponseDto response = getDishInfo(id);
