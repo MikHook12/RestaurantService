@@ -9,4 +9,6 @@
     <include file="changes/002-create-tables.xml" relativeToChangelogFile="true"/>
     <include file="changes/003-add-dish-identity.xml" relativeToChangelogFile="true"/>
 
+    <include file="changes/004-add-kitchen-order-identity.xml" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

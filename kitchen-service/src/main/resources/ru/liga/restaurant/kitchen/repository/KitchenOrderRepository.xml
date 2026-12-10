@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="ru.liga.restaurant.kitchen.repository.KitchenOrderRepository">
+
+    <insert id="insertIfAbsent"
+            useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="kitchen_order_id">
+        INSERT INTO kitchen.kitchen_order (
+            waiter_order_no,
+            status,
+            create_dttm
+        )
+        VALUES (
+            #{waiterOrderNo},
+            #{status},
+            #{createDttm}
+        )
+        ON CONFLICT (waiter_order_no) DO NOTHING
+    </insert>
+
+    <insert id="insertPosition">
+        INSERT INTO kitchen.order_to_dish (
+            kitchen_order_id,
+            dish_id,
+            dishes_number
+        )
+        VALUES (
+            #{position.kitchenOrderId},
+            #{position.dishId},
+            #{position.dishesNumber}
+        )
+    </insert>
+
+</mapper>

@@ -26,8 +26,17 @@ spring:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.LongSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
       acks: all
+    consumer:
+      group-id: waiter-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.LongDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
+      concurrency: 1
 
 logging:
   file:
@@ -62,5 +71,7 @@ management:
 app:
   kafka:
     orders-topic: kitchen.orders
+    order-errors-topic: kitchen.order-errors
+    retry-interval-ms: 1000
     partition-count: 3
     replica-count: 1

@@ -20,8 +20,11 @@ import ru.liga.restaurant.waiter.dto.response.OrderStatusResponseDto;
 import ru.liga.restaurant.waiter.dto.response.PageResponseDto;
 import ru.liga.restaurant.waiter.dto.response.WaiterOrderResponseDto;
 import ru.liga.restaurant.waiter.entity.OrderStatus;
-import ru.liga.restaurant.waiter.service.OrderService;
-import ru.liga.restaurant.waiter.service.OrderServiceFacade;
+import ru.liga.restaurant.waiter.service.order.KitchenOrderDispatchService;
+import ru.liga.restaurant.waiter.service.order.OrderService;
+import ru.liga.restaurant.waiter.service.order.OrderServiceFacade;
+
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Запросы для работы с заказами.
@@ -34,6 +37,7 @@ public class OrderRestController {
 
     private final OrderService service;
     private final OrderServiceFacade orderServiceFacade;
+    private final KitchenOrderDispatchService kitchenOrderDispatchService;
 
     /**
      * Возвращает страницу заказов.
@@ -87,5 +91,15 @@ public class OrderRestController {
             @PathVariable Long id,
             @RequestBody @Valid UpdateOrderStatusRequestDto request) {
         return service.updateOrderStatus(id, request);
+    }
+
+    /**
+     * Отправляет сохранённый заказ на кухню.
+     */
+    @Operation(summary = "Отправить заказ на кухню")
+    @PostMapping("/{id}/send-to-kitchen")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public CompletableFuture<Void> sendToKitchen(@PathVariable Long id) {
+        return kitchenOrderDispatchService.send(id);
     }
 }

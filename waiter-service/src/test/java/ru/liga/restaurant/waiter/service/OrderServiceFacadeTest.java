@@ -8,6 +8,8 @@ import ru.liga.restaurant.waiter.dto.request.OrderPositionRequestDto;
 import ru.liga.restaurant.waiter.dto.request.WaiterOrderRequestDto;
 import ru.liga.restaurant.waiter.dto.response.WaiterOrderResponseDto;
 import ru.liga.restaurant.waiter.entity.OrderStatus;
+import ru.liga.restaurant.waiter.service.order.OrderService;
+import ru.liga.restaurant.waiter.service.order.OrderServiceFacade;
 
 import java.time.OffsetDateTime;
 import java.util.List;

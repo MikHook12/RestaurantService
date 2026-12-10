@@ -11,7 +11,11 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /**
  * Проверка запуска сервиса.
  */
-@SpringBootTest
+@SpringBootTest(properties = {
+        "spring.kafka.listener.auto-startup=false",
+        "spring.kafka.admin.auto-create=false",
+        "spring.kafka.bootstrap-servers=127.0.0.1:1"
+})
 @Testcontainers
 class WaiterServiceApplicationTests {
 

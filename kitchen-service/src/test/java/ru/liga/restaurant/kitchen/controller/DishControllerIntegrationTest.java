@@ -32,7 +32,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Интеграционный тест API блюд.
  */
-@SpringBootTest(properties = "spring.liquibase.change-log=classpath:db/changelog/db.changelog-master.xml")
+@SpringBootTest(properties = {
+        "spring.liquibase.change-log=classpath:db/changelog/db.changelog-master.xml",
+        "spring.kafka.listener.auto-startup=false",
+        "spring.kafka.admin.auto-create=false",
+        "spring.kafka.bootstrap-servers=127.0.0.1:1"
+})
 @Testcontainers
 @AutoConfigureMockMvc
 @Transactional

@@ -31,7 +31,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Интеграционный тест фильтрации и пагинации заказов.
  */
-@SpringBootTest
+@SpringBootTest(properties = {
+        "spring.kafka.listener.auto-startup=false",
+        "spring.kafka.admin.auto-create=false",
+        "spring.kafka.bootstrap-servers=127.0.0.1:1"
+})
 @AutoConfigureMockMvc
 @Testcontainers
 class OrderControllerIntegrationTest {
