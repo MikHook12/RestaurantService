@@ -7,13 +7,16 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
 
 /**
- * Конфигурация топика отказов кухни.
+ * Конфигурация топиков отказов и готовности заказов кухни.
  */
 @Configuration
 public class KafkaConfig {
 
     @Value("${app.kafka.order-errors-topic}")
     private String orderErrorsTopic;
+
+    @Value("${app.kafka.order-ready-topic}")
+    private String orderReadyTopic;
 
     @Value("${app.kafka.partition-count}")
     private int partitions;
@@ -27,6 +30,17 @@ public class KafkaConfig {
     @Bean
     public NewTopic kitchenOrderErrorsTopic() {
         return TopicBuilder.name(orderErrorsTopic)
+                .partitions(partitions)
+                .replicas(replicas)
+                .build();
+    }
+
+    /**
+     * Создаёт топик готовности заказов.
+     */
+    @Bean
+    public NewTopic kitchenOrderReadyTopic() {
+        return TopicBuilder.name(orderReadyTopic)
                 .partitions(partitions)
                 .replicas(replicas)
                 .build();

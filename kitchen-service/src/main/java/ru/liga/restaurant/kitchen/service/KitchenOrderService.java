@@ -10,6 +10,7 @@ import ru.liga.restaurant.kitchen.entity.KitchenOrder;
 import ru.liga.restaurant.kitchen.entity.OrderToDish;
 import ru.liga.restaurant.kitchen.exception.KitchenOrderNotFoundException;
 import ru.liga.restaurant.kitchen.exception.KitchenOrderRejectedException;
+import ru.liga.restaurant.kitchen.producer.KitchenOrderReadyProducer;
 import ru.liga.restaurant.kitchen.repository.DishRepository;
 import ru.liga.restaurant.kitchen.repository.KitchenOrderRepository;
 import ru.liga.restaurant.kitchen.xml.order.OrderType;
@@ -18,9 +19,10 @@ import ru.liga.restaurant.kitchen.xml.order.PositionType;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 /**
- * Принятие заказов и запуск приготовления на стороне кухни.
+ * Принятие заказов и управление приготовлением на стороне кухни.
  */
 @Slf4j
 @Service
@@ -29,6 +31,7 @@ public class KitchenOrderService {
 
     private final DishRepository dishRepository;
     private final KitchenOrderRepository kitchenOrderRepository;
+    private final KitchenOrderReadyProducer kitchenOrderReadyProducer;
 
     /**
      * Проверяет и сохраняет заказ вместе с позициями.
@@ -85,6 +88,23 @@ public class KitchenOrderService {
 
         log.info("Заказ кухни взят в работу: kitchenOrderId={}", id);
         return new KitchenOrderStatusResponseDto(id, "IN_PROGRESS");
+    }
+
+    /**
+     * Завершает приготовление и отправляет номер заказа официанту.
+     */
+    public CompletableFuture<KitchenOrderStatusResponseDto> complete(Long id) {
+        KitchenOrder order = kitchenOrderRepository.findById(id);
+        if (order == null) {
+            throw new KitchenOrderNotFoundException(id);
+        }
+        if (kitchenOrderRepository.complete(id) == 0) {
+            throw new IllegalArgumentException("Завершить можно только заказ кухни в работе");
+        }
+
+        log.info("Заказ кухни выполнен: kitchenOrderId={}", id);
+        return kitchenOrderReadyProducer.send(order.getWaiterOrderNo())
+                .thenApply(result -> new KitchenOrderStatusResponseDto(id, "DONE"));
     }
 
     private Map<String, Long> collectQuantities(OrderType request) {

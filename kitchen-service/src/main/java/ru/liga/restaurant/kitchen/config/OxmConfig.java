@@ -45,4 +45,15 @@ public class OxmConfig {
         marshaller.setSchema(new ClassPathResource("schema/kafka/order-error.xsd"));
         return marshaller;
     }
+
+    /**
+     * Создаёт преобразователь XML готовности заказа.
+     */
+    @Bean
+    public Jaxb2Marshaller orderReadyMarshaller() {
+        Jaxb2Marshaller marshaller = new Jaxb2Marshaller();
+        marshaller.setContextPath("ru.liga.restaurant.kitchen.xml.ready");
+        marshaller.setSchema(new ClassPathResource("schema/kafka/order-ready.xsd"));
+        return marshaller;
+    }
 }

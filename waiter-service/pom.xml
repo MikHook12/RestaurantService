@@ -186,6 +186,24 @@
                             </generateDirectory>
                         </configuration>
                     </execution>
+                    <execution>
+                        <id>generate-order-ready</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <schemaDirectory>
+                                ${project.basedir}/src/main/resources/schema/kafka
+                            </schemaDirectory>
+                            <schemaIncludes>
+                                <include>order-ready.xsd</include>
+                            </schemaIncludes>
+                            <generatePackage>ru.liga.restaurant.waiter.xml.ready</generatePackage>
+                            <generateDirectory>
+                                ${project.build.directory}/generated-sources/xjc-ready
+                            </generateDirectory>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
         </plugins>

@@ -38,6 +38,13 @@
           AND status = 'NEW'
     </update>
 
+    <update id="complete">
+        UPDATE kitchen.kitchen_order
+        SET status = 'DONE'
+        WHERE kitchen_order_id = #{id}
+          AND status = 'IN_PROGRESS'
+    </update>
+
     <insert id="insertPosition">
         INSERT INTO kitchen.order_to_dish (
             kitchen_order_id,

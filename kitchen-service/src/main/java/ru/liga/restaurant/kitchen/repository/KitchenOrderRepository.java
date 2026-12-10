@@ -27,6 +27,11 @@ public interface KitchenOrderRepository {
     int start(@Param("id") Long id);
 
     /**
+     * Переводит заказ из IN_PROGRESS в DONE.
+     */
+    int complete(@Param("id") Long id);
+
+    /**
      * Сохраняет позицию заказа кухни.
      */
     void insertPosition(@Param("position") OrderToDish position);

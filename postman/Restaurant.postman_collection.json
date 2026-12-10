@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "2bbcf375-54b3-45d6-9b8a-c00acdd7765e",
-    "name": "Restaurant — ДЗ 8. Kafka и XML",
-    "description": "Примеры REST-запросов проекта Restaurant. Запускайте по порядку: кухня, меню, заказы, удаление, ошибки. В Variables задаются адреса сервисов. ID созданных блюд, меню и заказов сохраняются автоматически. Меню и кухня связываются по названию dishName; их ID независимы. Ожидаемый код ответа указан в описании каждого запроса. Удаление демонстрируется на отдельных временных записях. Папку «06. XML блюд» можно запускать отдельно по порядку при работающем сервисе кухни. Она проверяет создание и получение XML, ошибки XSD и отсутствие блюда. XML-запросы используют отдельную переменную xmlDishId; существующий dishId сохраняется. Папка «07. Kafka» проверяет отдельную отправку сохранённого заказа через Kafka и XML-отказ кухни. Запускайте её целиком по порядку; нужны оба сервиса и Kafka. Ответ 202 подтверждает отправку, сохранение кухни проверяется отдельно в БД. Для папки используется переменная waiterId.",
+    "name": "Restaurant — User Story: от заказа до готовности",
+    "description": "REST и XML API Restaurant. Папки 01–07 сохраняют примеры предыдущих домашних заданий, включая Feign и XML-отказ кухни. Папка «08. User Story» проверяет полный процесс: NEW → CONFIRMED у официанта, NEW → IN_PROGRESS → DONE на кухне и READY у официанта. Её запускают в два этапа: после подтверждения заказа вручную получите kitchen_order_id из БД по storyOrderId и укажите storyKitchenOrderId. Не запускайте всю коллекцию без остановки для этого шага. Требуются оба сервиса, PostgreSQL, Kafka и миграции включая начальные данные 005.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -103,6 +103,31 @@
     },
     {
       "key": "kafkaRejectedOrderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "storyDishName",
+      "value": "Борщ",
+      "type": "string"
+    },
+    {
+      "key": "storyQuantity",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "storyMenuId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "storyOrderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "storyKitchenOrderId",
       "value": "",
       "type": "string"
     }
@@ -1126,7 +1151,7 @@
     },
     {
       "name": "07. Kafka",
-      "description": "Запускайте всю папку по порядку. Нужны оба сервиса, PostgreSQL, Kafka, миграции кухни включая 004 и существующий waiterId (по умолчанию 1). Создаются собственные тестовые записи с уникальными названиями; предыдущие папки запускать не требуется. Проверяются отправка XML, повторная отправка и обратный отказ. Удаляется только созданное здесь блюдо сценария отказа. Записи успешного заказа остаются в БД. HTTP 202 не подтверждает сохранение на кухне: проверь kitchen_order/order_to_dish по kafkaOrderId.",
+      "description": "Запускайте всю папку по порядку. Нужны оба сервиса, PostgreSQL, Kafka, миграции кухни включая 004 и существующий waiterId (по умолчанию 1). Создаются собственные тестовые записи с уникальными названиями; предыдущие папки запускать не требуется. Проверяются отправка XML, запрет повторного подтверждения и обратный отказ. Удаляется только созданное здесь блюдо сценария отказа. Записи успешного заказа остаются в БД. HTTP 202 не подтверждает сохранение на кухне: проверь kitchen_order/order_to_dish по kafkaOrderId.",
       "item": [
         {
           "name": "01. Создать блюдо для заказа Kafka",
@@ -1279,7 +1304,7 @@
           ]
         },
         {
-          "name": "04. Отправить заказ через Kafka",
+          "name": "04. Подтвердить заказ и отправить через Kafka",
           "request": {
             "method": "POST",
             "header": [],
@@ -1296,7 +1321,7 @@
                 "send-to-kitchen"
               ]
             },
-            "description": "Без тела. Подтверждает отправку в брокер; принятие кухни проверь в Redpanda, логах и БД. Статус официанта остаётся NEW. Ожидаемый HTTP-статус: 202."
+            "description": "Без тела. Сначала сохраняется CONFIRMED, затем отправляется XML в брокер. Ответ 202 подтверждает отправку, а сохранение кухни проверь в Redpanda, логах и БД. Ожидаемый HTTP-статус: 202."
           },
           "response": [],
           "event": [
@@ -1312,7 +1337,7 @@
           ]
         },
         {
-          "name": "05. Повторить отправку того же заказа",
+          "name": "05. Запретить повторное подтверждение заказа",
           "request": {
             "method": "POST",
             "header": [],
@@ -1329,7 +1354,7 @@
                 "send-to-kitchen"
               ]
             },
-            "description": "Кухня не должна создать дубль уже сохранённого заказа. Дождись обработки и проверь одну запись по waiter_order_no в БД кухни. Ожидаемый HTTP-статус: 202."
+            "description": "Заказ уже имеет статус CONFIRMED. Повторный вызов не отправляет сообщение в Kafka. Ожидаемый HTTP-статус: 400."
           },
           "response": [],
           "event": [
@@ -1338,7 +1363,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 202\", function () { pm.response.to.have.status(202); });"
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
                 ]
               }
             }
@@ -1362,7 +1387,7 @@
                 "status"
               ]
             },
-            "description": "Ожидается NEW: принятие кухней пока не меняет статус официанта. Ожидаемый HTTP-статус: 200."
+            "description": "После подтверждения и отправки ожидается CONFIRMED. Принятие кухней не меняет этот статус. Ожидаемый HTTP-статус: 200."
           },
           "response": [],
           "event": [
@@ -1372,7 +1397,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"Статус NEW\", function () { pm.expect(pm.response.json().status).to.eql(\"NEW\"); });"
+                  "pm.test(\"Статус CONFIRMED\", function () { pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\"); });"
                 ]
               }
             }
@@ -1549,7 +1574,7 @@
           ]
         },
         {
-          "name": "11. Отправить заказ и получить отказ кухни",
+          "name": "11. Подтвердить заказ и получить отказ кухни",
           "request": {
             "method": "POST",
             "header": [],
@@ -1566,7 +1591,7 @@
                 "send-to-kitchen"
               ]
             },
-            "description": "Отправка успешна, но кухня не найдёт блюдо и отправит XML в kitchen.order-errors. Следующий запрос ожидает отмену. Ожидаемый HTTP-статус: 202."
+            "description": "Сначала заказ получает CONFIRMED. Кухня не найдёт блюдо и отправит XML в kitchen.order-errors, официант изменит CONFIRMED на CANCELLED. Следующий запрос ожидает отмену. Ожидаемый HTTP-статус: 202."
           },
           "response": [],
           "event": [
@@ -1599,7 +1624,7 @@
                 "status"
               ]
             },
-            "description": "После XML отказа ожидается CANCELLED. Скрипт опрашивает статус до 20 раз с паузой 500 мс. Повторные ответы видны в Postman Console; исходный ответ во вкладке Body может ещё содержать NEW. Ожидаемый HTTP-статус: 200."
+            "description": "После XML отказа ожидается CANCELLED. Скрипт опрашивает статус до 20 раз с паузой 500 мс. Повторные ответы видны в Postman Console; исходный ответ во вкладке Body может ещё содержать CONFIRMED. Ожидаемый HTTP-статус: 200."
           },
           "response": [],
           "event": [
@@ -1661,6 +1686,327 @@
                   "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
                 ]
               }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08. User Story",
+      "description": "Полный процесс на начальных данных миграций 005. Нужны оба сервиса, БД и Kafka; waiterId по умолчанию 1, storyDishName — Борщ, storyQuantity — 2. Сначала выполните подпапку 01. Затем ВРУЧНУЮ в БД кухни выполните SELECT kitchen_order_id, waiter_order_no, status FROM kitchen.kitchen_order WHERE waiter_order_no = <storyOrderId>; заменив <storyOrderId> на сохранённое число. Если строки нет, дождитесь обработки Kafka. Укажите kitchen_order_id в Variables коллекции → storyKitchenOrderId и выполните подпапку 02. Не запускайте всю папку без остановки для SQL. ID официанта и кухни независимы. Никакие начальные данные не удаляются, каждый запуск создаёт новый заказ.",
+      "item": [
+        {
+          "name": "01. Создание и подтверждение",
+          "description": "Запустите эти четыре запроса по порядку. После последнего запроса получите ID кухни через SQL и заполните storyKitchenOrderId перед переходом к подпапке 02.",
+          "item": [
+            {
+              "name": "01. Найти блюдо в начальном меню",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{waiterBaseUrl}}/api/v1/menu?page=0&size=100",
+                  "host": [
+                    "{{waiterBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "menu"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "100"
+                    }
+                  ]
+                },
+                "description": "Выбирает блюдо по точному storyDishName (по умолчанию Борщ) и сохраняет storyMenuId. Если оно не входит в первые 100 позиций, скорректируйте страницу запроса. Ожидаемый HTTP-статус: 200."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set(\"storyMenuId\", \"\");"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) {",
+                      "    const menu = pm.response.json().content.find(function (item) { return item.dishName === pm.variables.get(\"storyDishName\"); });",
+                      "    pm.test(\"Блюдо найдено в меню\", function () { if (!menu) { throw new Error(\"Блюдо не найдено: проверьте storyDishName и страницу меню\"); } });",
+                      "    if (menu) { pm.collectionVariables.set(\"storyMenuId\", String(menu.id)); }",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "02. Создать заказ со статусом NEW",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{waiterBaseUrl}}/api/v1/orders",
+                  "host": [
+                    "{{waiterBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "orders"
+                  ]
+                },
+                "description": "Создаёт заказ с позицией и синхронно проверяет наличие через Feign. Сохраняет storyOrderId, очищает прежний storyKitchenOrderId. Используйте существующий waiterId. Ожидаемый HTTP-статус: 201.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"waiterId\": \"{{waiterId}}\",\n  \"tableNo\": \"USER-STORY\",\n  \"positions\": [\n    {\n      \"menuPositionId\": \"{{storyMenuId}}\",\n      \"dishNum\": \"{{storyQuantity}}\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                      "if (pm.response.code === 201) {",
+                      "    const body = pm.response.json();",
+                      "    pm.test(\"Заказ создан с NEW\", function () { pm.expect(body.status).to.eql(\"NEW\"); });",
+                      "    pm.collectionVariables.set(\"storyOrderId\", String(body.id));",
+                      "    pm.collectionVariables.set(\"storyKitchenOrderId\", \"\");",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "03. Подтвердить заказ и отправить XML на кухню",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{waiterBaseUrl}}/api/v1/orders/{{storyOrderId}}/send-to-kitchen",
+                  "host": [
+                    "{{waiterBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "orders",
+                    "{{storyOrderId}}",
+                    "send-to-kitchen"
+                  ]
+                },
+                "description": "Без тела. Сохраняет CONFIRMED и отправляет XML в kitchen.orders. Ответ 202 подтверждает отправку, а принятие кухней происходит асинхронно. Ожидаемый HTTP-статус: 202."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 202\", function () { pm.response.to.have.status(202); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "04. Проверить CONFIRMED перед приготовлением",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{waiterBaseUrl}}/api/v1/orders/{{storyOrderId}}/status",
+                  "host": [
+                    "{{waiterBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "orders",
+                    "{{storyOrderId}}",
+                    "status"
+                  ]
+                },
+                "description": "После этого запроса остановитесь. В БД кухни найдите kitchen_order_id по waiter_order_no = storyOrderId, дождитесь NEW и запишите ID в Variables коллекции → storyKitchenOrderId. Затем перейдите к подпапке 02. При отказе вместо CONFIRMED будет CANCELLED. Ожидаемый HTTP-статус: 200."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Заказ подтверждён\", function () { pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "02. Приготовление и готовность",
+          "description": "Перед запуском укажите storyKitchenOrderId из БД кухни. Заказ кухни должен быть NEW. Выполните три запроса по порядку. Завершение кухни отправляет XML, затем официант получает READY.",
+          "item": [
+            {
+              "name": "05. Взять заказ кухни в работу",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{kitchenBaseUrl}}/api/v1/kitchen-orders/{{storyKitchenOrderId}}/start",
+                  "host": [
+                    "{{kitchenBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "kitchen-orders",
+                    "{{storyKitchenOrderId}}",
+                    "start"
+                  ]
+                },
+                "description": "Без тела. Использует вручную указанный ID заказа КУХНИ. Меняет NEW → IN_PROGRESS. Повторный запуск вернёт 400. Ожидаемый HTTP-статус: 200."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const id = pm.variables.get(\"storyKitchenOrderId\");",
+                      "if (!/^[1-9][0-9]*$/.test(String(id || \"\"))) {",
+                      "    throw new Error(\"Укажите storyKitchenOrderId из БД кухни по waiter_order_no = storyOrderId. Это другой ID, не номер заказа официанта.\");",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Кухня взяла заказ в работу\", function () { pm.expect(pm.response.json().status).to.eql(\"IN_PROGRESS\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "06. Завершить приготовление и отправить готовность",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{kitchenBaseUrl}}/api/v1/kitchen-orders/{{storyKitchenOrderId}}/complete",
+                  "host": [
+                    "{{kitchenBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "kitchen-orders",
+                    "{{storyKitchenOrderId}}",
+                    "complete"
+                  ]
+                },
+                "description": "Без тела. Меняет IN_PROGRESS → DONE и отправляет XML с номером официанта в kitchen.order-ready. Ответ 200 ожидает подтверждения Kafka, но не обработки официантом. Ожидаемый HTTP-статус: 200."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Заказ кухни выполнен\", function () { pm.expect(pm.response.json().status).to.eql(\"DONE\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "07. Дождаться READY у официанта",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{waiterBaseUrl}}/api/v1/orders/{{storyOrderId}}/status",
+                  "host": [
+                    "{{waiterBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "orders",
+                    "{{storyOrderId}}",
+                    "status"
+                  ]
+                },
+                "description": "Проверяет приём готового заказа от кухни. Скрипт ожидает READY до 20 проверок с паузой 500 мс. Смотрите Test Results: исходное Body может ещё содержать CONFIRMED; повторный ручной GET покажет актуальный статус. Ожидаемый HTTP-статус: 200."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "function checkReady(response, attempt) {",
+                      "    const status = response.json().status;",
+                      "    if (status === \"READY\" || attempt >= 20) {",
+                      "        pm.test(\"Готовый заказ принят от кухни\", function () { pm.expect(status).to.eql(\"READY\"); });",
+                      "        return;",
+                      "    }",
+                      "    setTimeout(function () {",
+                      "        pm.sendRequest(pm.variables.replaceIn(\"{{waiterBaseUrl}}/api/v1/orders/{{storyOrderId}}/status\"), function (error, nextResponse) {",
+                      "            if (error || nextResponse.code !== 200) {",
+                      "                pm.test(\"Доступен статус заказа\", function () { pm.expect(error).to.eql(null); pm.expect(nextResponse && nextResponse.code).to.eql(200); });",
+                      "                return;",
+                      "            }",
+                      "            checkReady(nextResponse, attempt + 1);",
+                      "        });",
+                      "    }, 500);",
+                      "}",
+                      "if (pm.response.code === 200) { checkReady(pm.response, 1); }"
+                    ]
+                  }
+                }
+              ]
             }
           ]
         }
