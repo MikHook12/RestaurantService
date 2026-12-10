@@ -26,8 +26,7 @@ public class KitchenOrderListener {
     /**
      * Получает XML заказа и сохраняет его на кухне.
      */
-    @KafkaListener(topics = "${app.kafka.orders-topic}",
-            groupId = "${spring.kafka.consumer.group-id}")
+    @KafkaListener(topics = "${app.kafka.orders-topic}", groupId = "${spring.kafka.consumer.group-id}")
     public void handle(String xml) {
         OrderType order = orderXmlService.fromXml(xml);
         try {

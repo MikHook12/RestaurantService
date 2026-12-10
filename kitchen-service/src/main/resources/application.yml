@@ -61,7 +61,6 @@ app:
   kafka:
     orders-topic: kitchen.orders
     order-errors-topic: kitchen.order-errors
-    retry-interval-ms: 1000
     partition-count: 3
     replica-count: 1
 

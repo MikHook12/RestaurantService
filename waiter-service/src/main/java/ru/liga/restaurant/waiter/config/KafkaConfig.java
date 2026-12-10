@@ -5,8 +5,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
-import org.springframework.kafka.listener.DefaultErrorHandler;
-import org.springframework.util.backoff.FixedBackOff;
 
 
 /**
@@ -24,9 +22,6 @@ public class KafkaConfig {
     @Value("${app.kafka.replica-count}")
     private int replicas;
 
-    @Value("${app.kafka.retry-interval-ms}")
-    private long retryInterval;
-
 
     /**
      * Создаёт топик для отправки заказов на кухню.
@@ -40,13 +35,5 @@ public class KafkaConfig {
                 .partitions(partitions)
                 .replicas(replicas)
                 .build();
-    }
-
-    /**
-     * Повторяет обработку отказа при временной недоступности БД официантов.
-     */
-    @Bean
-    public DefaultErrorHandler kafkaErrorHandler() {
-        return new DefaultErrorHandler(new FixedBackOff(retryInterval, FixedBackOff.UNLIMITED_ATTEMPTS));
     }
 }
