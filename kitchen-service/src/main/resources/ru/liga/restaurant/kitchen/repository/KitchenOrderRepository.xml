@@ -22,6 +22,22 @@
         ON CONFLICT (waiter_order_no) DO NOTHING
     </insert>
 
+    <select id="findById" resultType="ru.liga.restaurant.kitchen.entity.KitchenOrder">
+        SELECT kitchen_order_id AS id,
+               waiter_order_no,
+               status,
+               create_dttm
+        FROM kitchen.kitchen_order
+        WHERE kitchen_order_id = #{id}
+    </select>
+
+    <update id="start">
+        UPDATE kitchen.kitchen_order
+        SET status = 'IN_PROGRESS'
+        WHERE kitchen_order_id = #{id}
+          AND status = 'NEW'
+    </update>
+
     <insert id="insertPosition">
         INSERT INTO kitchen.order_to_dish (
             kitchen_order_id,

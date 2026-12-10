@@ -17,7 +17,7 @@ import ru.liga.restaurant.waiter.xml.order.PositionsType;
 import java.math.BigInteger;
 
 /**
- * Формирование XML-сообщения сохранённого заказа.
+ * Подтверждение заказа и формирование XML для кухни.
  */
 @Service
 @RequiredArgsConstructor
@@ -28,14 +28,14 @@ public class KitchenOrderMessageService {
     private final OrderXmlService orderXmlService;
 
     /**
-     * Загружает заказ и формирует XML для кухни.
+     * Формирует XML и сохраняет подтверждение заказа перед отправкой.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public String createXml(Long orderId) {
         WaiterOrder waiterOrder = waiterOrderRepository.findById(orderId)
                 .orElseThrow(() -> new OrderNotFoundException(orderId));
         if (waiterOrder.getStatus() != OrderStatus.NEW) {
-            throw new IllegalArgumentException("Отправить на кухню можно только новый заказ");
+            throw new IllegalArgumentException("Подтвердить можно только новый заказ");
         }
 
         PositionsType positions = new PositionsType();
@@ -55,6 +55,8 @@ public class KitchenOrderMessageService {
         order.setOrderNo(BigInteger.valueOf(orderId));
         order.setPositions(positions);
 
-        return orderXmlService.toXml(order);
+        String xml = orderXmlService.toXml(order);
+        waiterOrder.setStatus(OrderStatus.CONFIRMED);
+        return xml;
     }
 }

@@ -17,6 +17,16 @@ public interface KitchenOrderRepository {
     int insertIfAbsent(KitchenOrder order);
 
     /**
+     * Находит заказ по идентификатору кухни.
+     */
+    KitchenOrder findById(@Param("id") Long id);
+
+    /**
+     * Переводит заказ из NEW в IN_PROGRESS.
+     */
+    int start(@Param("id") Long id);
+
+    /**
      * Сохраняет позицию заказа кухни.
      */
     void insertPosition(@Param("position") OrderToDish position);

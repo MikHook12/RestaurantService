@@ -4,9 +4,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ru.liga.restaurant.kitchen.dto.response.KitchenOrderStatusResponseDto;
 import ru.liga.restaurant.kitchen.entity.Dish;
 import ru.liga.restaurant.kitchen.entity.KitchenOrder;
 import ru.liga.restaurant.kitchen.entity.OrderToDish;
+import ru.liga.restaurant.kitchen.exception.KitchenOrderNotFoundException;
 import ru.liga.restaurant.kitchen.exception.KitchenOrderRejectedException;
 import ru.liga.restaurant.kitchen.repository.DishRepository;
 import ru.liga.restaurant.kitchen.repository.KitchenOrderRepository;
@@ -18,7 +20,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Принятие заказов на стороне кухни.
+ * Принятие заказов и запуск приготовления на стороне кухни.
  */
 @Slf4j
 @Service
@@ -68,6 +70,21 @@ public class KitchenOrderService {
         }
 
         log.info("Заказ принят кухней: orderNo={}, kitchenOrderId={}", orderNo, order.getId());
+    }
+
+    /**
+     * Переводит новый заказ в работу по идентификатору кухни.
+     */
+    public KitchenOrderStatusResponseDto start(Long id) {
+        if (kitchenOrderRepository.start(id) == 0) {
+            if (kitchenOrderRepository.findById(id) == null) {
+                throw new KitchenOrderNotFoundException(id);
+            }
+            throw new IllegalArgumentException("В работу можно взять только новый заказ кухни");
+        }
+
+        log.info("Заказ кухни взят в работу: kitchenOrderId={}", id);
+        return new KitchenOrderStatusResponseDto(id, "IN_PROGRESS");
     }
 
     private Map<String, Long> collectQuantities(OrderType request) {

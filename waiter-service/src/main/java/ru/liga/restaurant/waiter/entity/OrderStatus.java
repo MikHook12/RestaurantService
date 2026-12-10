@@ -5,6 +5,7 @@ package ru.liga.restaurant.waiter.entity;
  */
 public enum OrderStatus {
     NEW,
+    CONFIRMED,
     IN_PROGRESS,
     READY,
     COMPLETED,

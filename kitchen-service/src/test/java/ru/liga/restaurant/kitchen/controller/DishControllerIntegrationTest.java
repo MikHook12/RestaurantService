@@ -185,19 +185,20 @@ class DishControllerIntegrationTest {
      */
     @Test
     void shouldCheckRepeatedDishAgainstStoredBalance() throws Exception {
-        Dish soup = new Dish(null, (long) DISH_BALANCE, SOUP_NAME, "Овощи", COOKING_TIME);
+        String soupName = "Тестовый борщ";
+        Dish soup = new Dish(null, (long) DISH_BALANCE, soupName, "Овощи", COOKING_TIME);
         Dish unrelated = new Dish(null, 0L, "Кофе", "Зёрна", COOKING_TIME);
         repository.insert(soup);
         repository.insert(unrelated);
 
-        assertEquals(List.of(soup.getId()), repository.findByShortNameIn(List.of(SOUP_NAME)).stream()
+        assertEquals(List.of(soup.getId()), repository.findByShortNameIn(List.of(soupName)).stream()
                 .map(Dish::getId).toList());
 
         mockMvc.perform(post(DISH_PATH + "/check")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"positions": [{"dishName": "Борщ", "quantity": 3},
-                                               {"dishName": "Борщ", "quantity": 3}]}
+                                {"positions": [{"dishName": "Тестовый борщ", "quantity": 3},
+                                               {"dishName": "Тестовый борщ", "quantity": 3}]}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.canPrepare").value(false));

@@ -94,9 +94,9 @@ public class OrderRestController {
     }
 
     /**
-     * Отправляет сохранённый заказ на кухню.
+     * Подтверждает сохранённый заказ и отправляет его на кухню.
      */
-    @Operation(summary = "Отправить заказ на кухню")
+    @Operation(summary = "Подтвердить заказ и отправить на кухню")
     @PostMapping("/{id}/send-to-kitchen")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public CompletableFuture<Void> sendToKitchen(@PathVariable Long id) {

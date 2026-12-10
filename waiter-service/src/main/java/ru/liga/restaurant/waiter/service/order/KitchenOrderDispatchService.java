@@ -17,7 +17,7 @@ public class KitchenOrderDispatchService {
     private final KitchenOrderProducer kitchenOrderProducer;
 
     /**
-     * Формирует XML и отправляет заказ через Kafka.
+     * Подтверждает заказ, затем отправляет XML через Kafka.
      */
     public CompletableFuture<Void> send(Long orderId) {
         String xml = kitchenOrderMessageService.createXml(orderId);

@@ -31,6 +31,15 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Возвращает ошибку 404, если заказ кухни не найден.
+     */
+    @ExceptionHandler(KitchenOrderNotFoundException.class)
+    public ResponseEntity<ErrorResponseDto> handleKitchenOrderNotFound(KitchenOrderNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponseDto(HttpStatus.NOT_FOUND.value(), ex.getMessage()));
+    }
+
+    /**
      * Возвращает ошибку 400 с описанием нарушений валидации.
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
