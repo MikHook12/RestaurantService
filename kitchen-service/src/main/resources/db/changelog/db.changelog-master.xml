@@ -11,4 +11,6 @@
 
     <include file="changes/004-add-kitchen-order-identity.xml" relativeToChangelogFile="true"/>
 
+    <include file="changes/005-add-demo-dishes.xml" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>
