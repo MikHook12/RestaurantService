@@ -22,6 +22,22 @@ spring:
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.xml
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.LongSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+    consumer:
+      group-id: waiter-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.LongDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
+      concurrency: 1
+
 logging:
   file:
     name: ${LOG_FILE:logs/waiter-service.log}
@@ -37,6 +53,7 @@ logging:
       max-history: 7
       total-size-cap: 50MB
 
+
 kitchen-service:
   url: ${KITCHEN_SERVICE_URL:http://localhost:28080}
 
@@ -50,3 +67,10 @@ management:
     web:
       exposure:
         include: health,prometheus
+
+app:
+  kafka:
+    orders-topic: kitchen.orders
+    order-errors-topic: kitchen.order-errors
+    partition-count: 3
+    replica-count: 1

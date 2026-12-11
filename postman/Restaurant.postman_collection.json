@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "2bbcf375-54b3-45d6-9b8a-c00acdd7765e",
-    "name": "Restaurant — ДЗ 7. XML, XSD и JAXB",
-    "description": "Примеры REST-запросов проекта Restaurant. Запускайте по порядку: кухня, меню, заказы, удаление, ошибки. В Variables задаются адреса сервисов. ID созданных блюд, меню и заказов сохраняются автоматически. Меню и кухня связываются по названию dishName; их ID независимы. Ожидаемый код ответа указан в описании каждого запроса. Удаление демонстрируется на отдельных временных записях. Папку «06. XML блюд» можно запускать отдельно по порядку при работающем сервисе кухни. Она проверяет создание и получение XML, ошибки XSD и отсутствие блюда. XML-запросы используют отдельную переменную xmlDishId; существующий dishId сохраняется.",
+    "name": "Restaurant — ДЗ 8. Kafka и XML",
+    "description": "Примеры REST-запросов проекта Restaurant. Запускайте по порядку: кухня, меню, заказы, удаление, ошибки. В Variables задаются адреса сервисов. ID созданных блюд, меню и заказов сохраняются автоматически. Меню и кухня связываются по названию dishName; их ID независимы. Ожидаемый код ответа указан в описании каждого запроса. Удаление демонстрируется на отдельных временных записях. Папку «06. XML блюд» можно запускать отдельно по порядку при работающем сервисе кухни. Она проверяет создание и получение XML, ошибки XSD и отсутствие блюда. XML-запросы используют отдельную переменную xmlDishId; существующий dishId сохраняется. Папка «07. Kafka» проверяет отдельную отправку сохранённого заказа через Kafka и XML-отказ кухни. Запускайте её целиком по порядку; нужны оба сервиса и Kafka. Ответ 202 подтверждает отправку, сохранение кухни проверяется отдельно в БД. Для папки используется переменная waiterId.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -53,6 +53,56 @@
     },
     {
       "key": "xmlDishId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "waiterId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "kafkaRunId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "kafkaDishName",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "kafkaDishId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "kafkaMenuId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "kafkaOrderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "kafkaRejectedDishName",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "kafkaRejectedDishId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "kafkaRejectedMenuId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "kafkaRejectedOrderId",
       "value": "",
       "type": "string"
     }
@@ -1067,6 +1117,548 @@
                   "    pm.expect(body.status).to.eql(pm.response.code);",
                   "    pm.expect(body.message).to.be.a(\"string\").and.not.empty;",
                   "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07. Kafka",
+      "description": "Запускайте всю папку по порядку. Нужны оба сервиса, PostgreSQL, Kafka, миграции кухни включая 004 и существующий waiterId (по умолчанию 1). Создаются собственные тестовые записи с уникальными названиями; предыдущие папки запускать не требуется. Проверяются отправка XML, повторная отправка и обратный отказ. Удаляется только созданное здесь блюдо сценария отказа. Записи успешного заказа остаются в БД. HTTP 202 не подтверждает сохранение на кухне: проверь kitchen_order/order_to_dish по kafkaOrderId.",
+      "item": [
+        {
+          "name": "01. Создать блюдо для заказа Kafka",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{kitchenBaseUrl}}/api/v1/dishes",
+              "host": [
+                "{{kitchenBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes"
+              ]
+            },
+            "description": " Ожидаемый HTTP-статус: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shortName\": \"{{kafkaDishName}}\",\n  \"balance\": 10,\n  \"dishComposition\": \"Вода, овощи\",\n  \"cookingTime\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const runId = Date.now() + \"-\" + Math.floor(Math.random() * 1000000);",
+                  "pm.collectionVariables.set(\"kafkaRunId\", runId);",
+                  "pm.collectionVariables.set(\"kafkaDishName\", \"Суп Kafka \" + runId);",
+                  "pm.collectionVariables.set(\"kafkaRejectedDishName\", \"Суп Kafka отказ \" + runId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"kafkaDishId\", String(pm.response.json().id)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Создать меню для заказа Kafka",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/menu",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu"
+              ]
+            },
+            "description": " Ожидаемый HTTP-статус: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dishName\": \"{{kafkaDishName}}\",\n  \"cost\": 250\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"kafkaMenuId\", String(pm.response.json().id)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Создать заказ с проверкой Feign",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": " Ожидаемый HTTP-статус: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"waiterId\": \"{{waiterId}}\",\n  \"tableNo\": \"KAFKA\",\n  \"positions\": [\n    {\n      \"menuPositionId\": \"{{kafkaMenuId}}\",\n      \"dishNum\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"kafkaOrderId\", String(pm.response.json().id)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Отправить заказ через Kafka",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders/{{kafkaOrderId}}/send-to-kitchen",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{kafkaOrderId}}",
+                "send-to-kitchen"
+              ]
+            },
+            "description": "Без тела. Подтверждает отправку в брокер; принятие кухни проверь в Redpanda, логах и БД. Статус официанта остаётся NEW. Ожидаемый HTTP-статус: 202."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", function () { pm.response.to.have.status(202); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Повторить отправку того же заказа",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders/{{kafkaOrderId}}/send-to-kitchen",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{kafkaOrderId}}",
+                "send-to-kitchen"
+              ]
+            },
+            "description": "Кухня не должна создать дубль уже сохранённого заказа. Дождись обработки и проверь одну запись по waiter_order_no в БД кухни. Ожидаемый HTTP-статус: 202."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", function () { pm.response.to.have.status(202); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06. Получить статус отправленного заказа",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders/{{kafkaOrderId}}/status",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{kafkaOrderId}}",
+                "status"
+              ]
+            },
+            "description": "Ожидается NEW: принятие кухней пока не меняет статус официанта. Ожидаемый HTTP-статус: 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Статус NEW\", function () { pm.expect(pm.response.json().status).to.eql(\"NEW\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07. Создать отдельное блюдо для отказа",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{kitchenBaseUrl}}/api/v1/dishes",
+              "host": [
+                "{{kitchenBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes"
+              ]
+            },
+            "description": " Ожидаемый HTTP-статус: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shortName\": \"{{kafkaRejectedDishName}}\",\n  \"balance\": 10,\n  \"dishComposition\": \"Вода, овощи\",\n  \"cookingTime\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"kafkaRejectedDishId\", String(pm.response.json().id)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08. Создать меню для отказа",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/menu",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu"
+              ]
+            },
+            "description": " Ожидаемый HTTP-статус: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dishName\": \"{{kafkaRejectedDishName}}\",\n  \"cost\": 250\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"kafkaRejectedMenuId\", String(pm.response.json().id)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09. Создать заказ до исчезновения блюда",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": " Ожидаемый HTTP-статус: 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"waiterId\": \"{{waiterId}}\",\n  \"tableNo\": \"KAFKA\",\n  \"positions\": [\n    {\n      \"menuPositionId\": \"{{kafkaRejectedMenuId}}\",\n      \"dishNum\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"kafkaRejectedOrderId\", String(pm.response.json().id)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Удалить только блюдо сценария отказа",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{kitchenBaseUrl}}/api/v1/dishes/{{kafkaRejectedDishId}}",
+              "host": [
+                "{{kitchenBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes",
+                "{{kafkaRejectedDishId}}"
+              ]
+            },
+            "description": "Блюдо ещё не связано с заказом кухни. Удаляем специально созданное блюдо, чтобы оно исчезло между Feign и Kafka. Ожидаемый HTTP-статус: 204."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Отправить заказ и получить отказ кухни",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders/{{kafkaRejectedOrderId}}/send-to-kitchen",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{kafkaRejectedOrderId}}",
+                "send-to-kitchen"
+              ]
+            },
+            "description": "Отправка успешна, но кухня не найдёт блюдо и отправит XML в kitchen.order-errors. Следующий запрос ожидает отмену. Ожидаемый HTTP-статус: 202."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", function () { pm.response.to.have.status(202); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12. Дождаться статуса CANCELLED",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders/{{kafkaRejectedOrderId}}/status",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{kafkaRejectedOrderId}}",
+                "status"
+              ]
+            },
+            "description": "После XML отказа ожидается CANCELLED. Скрипт опрашивает статус до 20 раз с паузой 500 мс. Повторные ответы видны в Postman Console; исходный ответ во вкладке Body может ещё содержать NEW. Ожидаемый HTTP-статус: 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "function checkCancellation(response, attempt) {",
+                  "    const status = response.json().status;",
+                  "    if (status === \"CANCELLED\" || attempt >= 20) {",
+                  "        pm.test(\"Отказ кухни отменил заказ\", function () { pm.expect(status).to.eql(\"CANCELLED\"); });",
+                  "        return;",
+                  "    }",
+                  "    setTimeout(function () {",
+                  "        pm.sendRequest(pm.variables.replaceIn(\"{{waiterBaseUrl}}/api/v1/orders/{{kafkaRejectedOrderId}}/status\"), function (error, nextResponse) {",
+                  "            if (error || nextResponse.code !== 200) {",
+                  "                pm.test(\"Доступен статус заказа\", function () { pm.expect(error).to.eql(null); pm.expect(nextResponse && nextResponse.code).to.eql(200); });",
+                  "                return;",
+                  "            }",
+                  "            checkCancellation(nextResponse, attempt + 1);",
+                  "        });",
+                  "    }, 500);",
+                  "}",
+                  "if (pm.response.code === 200) { checkCancellation(pm.response, 1); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13. Запретить отправку отменённого заказа",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{waiterBaseUrl}}/api/v1/orders/{{kafkaRejectedOrderId}}/send-to-kitchen",
+              "host": [
+                "{{waiterBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{kafkaRejectedOrderId}}",
+                "send-to-kitchen"
+              ]
+            },
+            "description": "Выполни после получения CANCELLED. Отменённый заказ не отправляется в Kafka. Ожидаемый HTTP-статус: 400."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
                 ]
               }
             }

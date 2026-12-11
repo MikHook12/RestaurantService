@@ -96,6 +96,25 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.xml.bind</groupId>
+            <artifactId>jakarta.xml.bind-api</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.glassfish.jaxb</groupId>
+            <artifactId>jaxb-runtime</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-oxm</artifactId>
+        </dependency>
     </dependencies>
 
     <build>
@@ -124,6 +143,50 @@
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.jvnet.jaxb</groupId>
+                <artifactId>jaxb-maven-plugin</artifactId>
+                <version>4.0.8</version>
+
+                <executions>
+                    <execution>
+                        <id>generate-kitchen-order</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <schemaDirectory>
+                                ${project.basedir}/src/main/resources/schema/kafka
+                            </schemaDirectory>
+                            <schemaIncludes>
+                                <include>order.xsd</include>
+                            </schemaIncludes>
+                            <generatePackage>ru.liga.restaurant.waiter.xml.order</generatePackage>
+                            <generateDirectory>
+                                ${project.build.directory}/generated-sources/xjc-order
+                            </generateDirectory>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>generate-order-error</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <schemaDirectory>
+                                ${project.basedir}/src/main/resources/schema/kafka
+                            </schemaDirectory>
+                            <schemaIncludes>
+                                <include>order-error.xsd</include>
+                            </schemaIncludes>
+                            <generatePackage>ru.liga.restaurant.waiter.xml.error</generatePackage>
+                            <generateDirectory>
+                                ${project.build.directory}/generated-sources/xjc-error
+                            </generateDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

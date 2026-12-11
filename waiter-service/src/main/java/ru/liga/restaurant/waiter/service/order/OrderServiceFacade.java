@@ -1,9 +1,10 @@
-package ru.liga.restaurant.waiter.service;
+package ru.liga.restaurant.waiter.service.order;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import ru.liga.restaurant.waiter.dto.request.WaiterOrderRequestDto;
 import ru.liga.restaurant.waiter.dto.response.WaiterOrderResponseDto;
+import ru.liga.restaurant.waiter.service.WaiterServiceMetricService;
 
 /**
  * Создание заказа с подсчётом метрики после сохранения.
